@@ -4,14 +4,14 @@ import { VIEW_W, VIEW_H, LANES, PX_PER_M, FINISH_M } from './util.js';
 
 const SKY = [
   { top: '#e8823a', mid: '#f7c98a', ground: '#c98a4b', band: ['#b5773a', '#a96a33', '#9a5f2c'] },
-  { top: '#7a4a2b', mid: '#a9713f', ground: '#8a5a30', band: ['#6d4525', '#5f3c20', '#53331b'] },
+  { top: '#7a4a2b', mid: '#a9713f', ground: '#8a5a30', band: ['#8a5a30', '#7a4a28', '#6b3e20'] },
   { top: '#8a5a3c', mid: '#c08a5a', ground: '#7a4a2e', band: ['#5f3a24', '#52311e', '#452819'] },
-  { top: '#2e6b34', mid: '#7ab648', ground: '#5a8a3c', band: ['#4a7a30', '#3f6b28', '#356020'] },
+  { top: '#1e4d24', mid: '#4a7a30', ground: '#3f6b28', band: ['#3a5a26', '#324e20', '#2a421a'] },
 ];
 
 export function drawBackground(ctx, G) {
-  // Once past the finish line the kitchen gives way to the forest.
-  const stage = G.dist >= FINISH_M ? 3 : G.stage;
+  // The forest starts at 2,100 m, so the player really runs 100 m in it.
+  const stage = G.dist >= 2100 ? 3 : G.stage;
   const s = SKY[stage];
   const cam = G.dist * PX_PER_M - G.turkey.x;
   // Sky.
@@ -26,7 +26,8 @@ export function drawBackground(ctx, G) {
     cloud(ctx, 220 - (cam * 0.05 % 1400), 90); cloud(ctx, 700 - (cam * 0.05 % 1400), 150);
   }
   if (stage === 1) {
-    // Barn beams and hanging lanterns.
+    // Barn beams and hanging lanterns, plus hay bales, a pitchfork and
+    // wall hooks so the wall is not one empty brown field.
     ctx.fillStyle = '#4a2e1a';
     for (let i = 0; i < 5; i++) ctx.fillRect(i * 300 - (cam * 0.3 % 300), 0, 26, 540);
     for (let i = 0; i < 4; i++) {
@@ -37,19 +38,37 @@ export function drawBackground(ctx, G) {
       ctx.fillStyle = 'rgba(255,180,70,0.25)';
       ctx.beginPath(); ctx.arc(lx, 118, 34, 0, 7); ctx.fill();
     }
+    // Hay bales stacked against the wall.
+    for (let i = 0; i < 3; i++) {
+      const bx = i * 420 + 180 - (cam * 0.3 % 420);
+      ctx.fillStyle = '#d9a441';
+      ctx.beginPath(); ctx.ellipse(bx, 470, 70, 38, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#a9713f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx - 50, 450); ctx.lineTo(bx + 50, 450); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - 50, 470); ctx.lineTo(bx + 50, 470); ctx.stroke();
+    }
+    // A pitchfork and a coiled rope on the wall.
+    const fx = 900 - (cam * 0.3 % 900);
+    ctx.strokeStyle = '#8a5a30'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(fx, 300); ctx.lineTo(fx, 470); ctx.stroke();
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.moveTo(fx + i * 12, 300); ctx.lineTo(fx + i * 12, 262); ctx.stroke();
+    }
+    ctx.strokeStyle = '#c98a4b'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(150 - (cam * 0.3 % 300), 380, 26, 0, 7); ctx.stroke();
   }
   if (stage === 2) {
-    // Kitchen tiles and the menu board.
+    // Kitchen tiles and the menu board, moved down so it clears the HUD.
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
     for (let y = 0; y < 9; y++) for (let x = 0; x < 17; x++) ctx.fillRect(x * 78 + (y % 2 ? 39 : 0) - 39, y * 62, 74, 58);
     ctx.fillStyle = '#3a2412';
-    ctx.fillRect(880, 60, 330, 150);
+    ctx.fillRect(880, 200, 330, 150);
     ctx.fillStyle = '#f7e8c8';
     ctx.font = 'bold 26px Georgia'; ctx.textAlign = 'center';
-    ctx.fillText('TONIGHT', 1045, 108);
-    ctx.fillText('ROAST TURKEY', 1045, 146);
+    ctx.fillText('TONIGHT', 1045, 248);
+    ctx.fillText('ROAST TURKEY', 1045, 286);
     ctx.font = '16px Georgia';
-    ctx.fillText('— the farmer is hungry —', 1045, 178);
+    ctx.fillText('— the farmer is hungry —', 1045, 318);
     ctx.textAlign = 'left';
     // Hanging pots.
     for (let i = 0; i < 4; i++) {
@@ -61,12 +80,16 @@ export function drawBackground(ctx, G) {
     }
   }
   if (stage === 3) {
-    // Forest: a row of pines along the horizon.
+    // Forest: deep pine green with a golden backlight, and a row of pines.
+    const glow = ctx.createRadialGradient(1020, 180, 20, 1020, 180, 320);
+    glow.addColorStop(0, 'rgba(255,210,110,0.5)');
+    glow.addColorStop(1, 'rgba(255,210,110,0)');
+    ctx.fillStyle = glow; ctx.fillRect(700, 0, 580, 500);
     for (let i = 0; i < 8; i++) {
       const tx = i * 190 + 60 - (cam * 0.3 % 190);
-      ctx.fillStyle = '#1e4d24';
+      ctx.fillStyle = '#16381c';
       ctx.beginPath(); ctx.moveTo(tx, 540); ctx.lineTo(tx + 34, 420); ctx.lineTo(tx + 68, 540); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#2e6b34';
+      ctx.fillStyle = '#1e4d24';
       ctx.beginPath(); ctx.moveTo(tx + 10, 500); ctx.lineTo(tx + 34, 410); ctx.lineTo(tx + 58, 500); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#5a3a20'; ctx.fillRect(tx + 28, 540, 12, 20);
     }

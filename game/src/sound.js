@@ -4,6 +4,9 @@ export class Sound {
     this.ctx = null;
     this.muted = false;
     this.stepT = 0;
+    this.nextNote = undefined;
+    this.step = 0;
+    this.nextBeat = 0;
   }
   unlock() {
     if (!this.ctx) {
@@ -40,6 +43,25 @@ export class Sound {
     g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
     src.connect(f).connect(g).connect(this.ctx.destination);
     src.start(t0);
+  }
+  // A two-bar plucky loop (banjo-style, C major pentatonic) plus a low
+  // heartbeat while the farmer is within 15 m behind. Called every frame
+  // while playing; silent until the audio context is unlocked.
+  musicTick(G) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    if (this.nextNote === undefined) { this.nextNote = now + 0.1; this.step = 0; this.nextBeat = now + 0.1; }
+    const notes = [523, 659, 784, 659, 587, 784, 880, 784, 659, 587, 523, 587, 659, 523, 0, 0];
+    while (this.nextNote <= now + 0.05) {
+      const n = notes[this.step % notes.length];
+      if (n) this.tone(n, 0.16, 'triangle', 0.05);
+      if (this.step % 4 === 0) this.tone(131, 0.2, 'sine', 0.06);
+      this.step += 1;
+      this.nextNote += 0.22;
+    }
+    if ((G.farmer.mode === 'chase' || G.farmer.mode === 'corner') && G.gap >= 0 && G.gap < 15) {
+      if (this.nextBeat <= now) { this.tone(70, 0.12, 'sine', 0.14, 45); this.nextBeat = now + 0.6; }
+    }
   }
   click() { this.tone(660, 0.06, 'square', 0.06); }
   jump() { this.tone(280, 0.16, 'sine', 0.1, 620); }

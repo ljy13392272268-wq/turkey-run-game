@@ -18,12 +18,13 @@ export function updateTurkey(G, dt, input, sound) {
   t.slowT = Math.max(0, t.slowT - dt);
   t.blink = Math.max(0, t.blink - dt);
 
-  // Lane changes.
+  // Lane changes. Down only changes lane now: hiding is S alone, so
+  // pressing down by a bush no longer sucks the turkey into hiding.
   if (input.pressed('ArrowUp', 'w')) { t.lane = Math.max(0, t.lane - 1); sound.click(); }
-  if (input.pressed('ArrowDown', 's')) {
+  if (input.pressed('ArrowDown')) { t.lane = Math.min(2, t.lane + 1); sound.click(); }
+  if (input.pressed('s')) {
     const cover = nearCover(G);
-    if (cover && !t.hidden) { startHide(G, sound); }
-    else t.lane = Math.min(2, t.lane + 1);
+    if (cover && !t.hidden) startHide(G, sound);
   }
   // Jump.
   if (input.pressed(' ') && t.onGround && !t.hidden) {
@@ -83,10 +84,11 @@ function endHide(G) {
   G.turkey.hidden = false; G.turkey.hideT = 0;
 }
 
-export function hurtTurkey(G, sound) {
+export function hurtTurkey(G, sound, cause) {
   const t = G.turkey;
   if (t.invuln > 0 || t.hidden) return false;
   G.lives -= 1;
+  G.lastHurt = cause || 'farmer';
   t.invuln = 1.6; t.blink = 1.6;
   G.farmer.stunT = 2.0;
   G.farmer.wx -= 110;

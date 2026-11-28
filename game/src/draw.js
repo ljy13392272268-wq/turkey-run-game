@@ -11,7 +11,17 @@ export function drawTurkey(ctx, G) {
   const y = LANES[t.lane] - t.yOff;
   const x = t.x;
   if (t.hidden) {
-    // Crouched inside the hay: only the eyes peek out.
+    // Crouched in cover: only the eyes peek out. In the kitchen the cover
+    // is a cabinet door, so the eyes peek over its top edge instead.
+    if (G.stage === 2) {
+      ctx.fillStyle = '#6d4525';
+      ctx.fillRect(x - 46, LANES[t.lane] - 6, 92, 30);
+      ctx.fillStyle = '#f7e8c8';
+      ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 12, 7, 0, 7); ctx.fill();
+      ctx.fillStyle = '#222';
+      ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 12, 3.5, 0, 7); ctx.fill();
+      return;
+    }
     ctx.fillStyle = '#d9a441';
     ctx.beginPath(); ctx.ellipse(x, LANES[t.lane] - 8, 46, 26, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff';
@@ -36,9 +46,11 @@ export function drawTurkey(ctx, G) {
     ctx.save(); ctx.translate(x - 26, y - 2); ctx.rotate(-0.5 + i * 0.35 + Math.sin(t.runPhase) * 0.04);
     ctx.beginPath(); ctx.ellipse(-22, -8, 26, 11, 0, 0, 7); ctx.fill(); ctx.restore();
   }
-  // Body.
+  // Body, with a warm rim light so the brown bird reads against dark ground.
   ctx.fillStyle = '#7a4a22';
   ctx.beginPath(); ctx.ellipse(x, y, 36, 27, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#f7c98a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(x, y, 36, 27, 0, 0, 7); ctx.stroke();
   ctx.fillStyle = '#96622f';
   ctx.beginPath(); ctx.ellipse(x + 4, y + 4, 26, 18, 0, 0, 7); ctx.fill();
   // Wing.
@@ -62,7 +74,8 @@ export function drawFarmer(ctx, G) {
   const f = G.farmer;
   const x = f.sx;
   if (x === undefined || x < -120 || x > 1400) return;
-  const y = LANES[1] + 6;
+  // He runs in a lane now, and drifts toward the turkey's lane in a chase.
+  const y = LANES[f.lane] + 6;
   const chase = f.mode === 'chase' || f.mode === 'corner';
   shadow(ctx, x, y + 34, 44);
   const sw = Math.sin(f.step * 9) * (chase ? 16 : 8);
@@ -99,9 +112,24 @@ export function drawFarmer(ctx, G) {
   ctx.beginPath(); ctx.arc(x + 11, y - 54, 2.5, 0, 7); ctx.fill();
 }
 
-export function drawItem(ctx, it, time) {
+export function drawItem(ctx, it, time, stage) {
   const y = LANES[it.lane];
   if (it.kind === 'fence') {
+    if (stage === 2) {
+      // In the kitchen a fence is an oven door: steel, a glowing round
+      // window and a handle bar.
+      ctx.fillStyle = '#3a3f45';
+      ctx.fillRect(it.sx - 40, y - 64, 80, 68);
+      ctx.fillStyle = '#22262b';
+      ctx.fillRect(it.sx - 40, y - 64, 80, 8);
+      ctx.fillStyle = '#e67e22';
+      ctx.beginPath(); ctx.arc(it.sx, y - 32, 18, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f1c40f';
+      ctx.beginPath(); ctx.arc(it.sx, y - 32, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = '#c0c8d0';
+      ctx.fillRect(it.sx - 30, y - 58, 60, 6);
+      return;
+    }
     ctx.fillStyle = '#6d4525';
     ctx.fillRect(it.sx - 34, y - 52, 8, 56); ctx.fillRect(it.sx + 26, y - 52, 8, 56);
     ctx.fillRect(it.sx - 40, y - 46, 80, 8); ctx.fillRect(it.sx - 40, y - 24, 80, 8);
@@ -111,13 +139,18 @@ export function drawItem(ctx, it, time) {
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.beginPath(); ctx.ellipse(it.sx - 12, y + 5, 18, 4, 0, 0, 7); ctx.fill();
   } else if (it.kind === 'fire') {
-    ctx.fillStyle = '#5a3a20';
-    ctx.fillRect(it.sx - 30, y - 6, 60, 10);
+    // An oven with a glowing mouth, not a campfire on the floor.
+    ctx.fillStyle = '#2c2f33';
+    ctx.fillRect(it.sx - 42, y - 58, 84, 62);
+    ctx.fillStyle = '#1a1d20';
+    ctx.fillRect(it.sx - 42, y - 58, 84, 10);
     const flick = Math.sin(time * 11 + it.x) * 4;
     ctx.fillStyle = '#e67e22';
-    ctx.beginPath(); ctx.moveTo(it.sx - 24, y - 6); ctx.quadraticCurveTo(it.sx - 10, y - 52 + flick, it.sx, y - 6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(it.sx - 28, y + 4); ctx.quadraticCurveTo(it.sx - 12, y - 46 + flick, it.sx, y + 4); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#f1c40f';
-    ctx.beginPath(); ctx.moveTo(it.sx - 12, y - 6); ctx.quadraticCurveTo(it.sx + 2, y - 38 + flick, it.sx + 14, y - 6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(it.sx - 14, y + 4); ctx.quadraticCurveTo(it.sx + 2, y - 30 + flick, it.sx + 16, y + 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c0c8d0';
+    ctx.fillRect(it.sx - 34, y - 52, 68, 5);
   } else if (it.kind === 'knife') {
     const ky = it.y - 30;
     ctx.save(); ctx.translate(it.sx, ky); ctx.rotate(0.5);
@@ -158,9 +191,26 @@ export function drawPickup(ctx, p, time) {
   }
 }
 
-export function drawCover(ctx, c) {
+export function drawCover(ctx, c, stage) {
   const y = LANES[c.lane];
   if (c.kind === 'hay') {
+    if (stage === 2) {
+      // In the kitchen hay is a wooden cabinet with pots on top.
+      ctx.fillStyle = '#6d4525';
+      ctx.fillRect(c.sx - 46, y - 56, 92, 60);
+      ctx.fillStyle = '#8a5a30';
+      ctx.fillRect(c.sx - 40, y - 50, 80, 48);
+      ctx.strokeStyle = '#4a2e1a'; ctx.lineWidth = 3;
+      ctx.strokeRect(c.sx - 40, y - 50, 80, 48);
+      ctx.beginPath(); ctx.moveTo(c.sx, y - 50); ctx.lineTo(c.sx, y - 2); ctx.stroke();
+      ctx.fillStyle = '#c0c8d0';
+      ctx.beginPath(); ctx.arc(c.sx - 10, y - 26, 4, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.sx + 10, y - 26, 4, 0, 7); ctx.fill();
+      ctx.fillStyle = '#444';
+      ctx.beginPath(); ctx.arc(c.sx - 28, y - 66, 12, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.sx + 24, y - 64, 10, 0, 7); ctx.fill();
+      return;
+    }
     ctx.fillStyle = '#d9a441';
     ctx.beginPath(); ctx.ellipse(c.sx, y + 4, 52, 30, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = '#a9713f'; ctx.lineWidth = 2;
@@ -168,6 +218,16 @@ export function drawCover(ctx, c) {
       ctx.beginPath(); ctx.moveTo(c.sx + i * 18, y - 18); ctx.lineTo(c.sx + i * 18 + 6, y + 10); ctx.stroke();
     }
   } else {
+    if (stage === 2) {
+      // In the kitchen a bush is a potted herb plant.
+      ctx.fillStyle = '#a85a32';
+      ctx.beginPath(); ctx.moveTo(c.sx - 26, y + 4); ctx.lineTo(c.sx + 26, y + 4); ctx.lineTo(c.sx + 18, y + 30); ctx.lineTo(c.sx - 18, y + 30); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2e7d32';
+      ctx.beginPath(); ctx.arc(c.sx - 16, y - 14, 18, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.sx + 8, y - 24, 22, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.sx + 24, y - 8, 14, 0, 7); ctx.fill();
+      return;
+    }
     ctx.fillStyle = '#2e7d32';
     ctx.beginPath(); ctx.arc(c.sx - 22, y - 6, 24, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(c.sx + 6, y - 16, 28, 0, 7); ctx.fill();

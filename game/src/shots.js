@@ -24,7 +24,10 @@ export function applyShot(G, name) {
   if (name === 'title') {
     G.mode = 'title';
     G.dist = 0; G.score = 0; G.corn = 0; G.feathers = 0; G.lives = 3; G.stage = 0;
-    G.farmer.wx = -260; G.farmer.mode = 'patrol';
+    // The turkey and the farmer pose in the bottom band (lane 2) under the
+    // title panel, with the oven glowing on the right.
+    t.lane = 2; t.x = 330; t.runPhase = 1.2;
+    G.farmer.wx = -160; G.farmer.mode = 'chase'; G.farmer.lane = 2; G.farmer.step = 0.4;
     G.gap = 26;
     return;
   }
@@ -43,9 +46,12 @@ export function applyShot(G, name) {
     return;
   }
   if (name === 'kitchen') {
+    // The kitchen shot now shows the hiding moment: the turkey tucked
+    // behind a cabinet with only its eyes out, the farmer searching,
+    // an oven fire ahead and a knife falling.
     G.dist = 1782; G.stage = 2; G.score = 4004; G.corn = 34; G.feathers = 2; G.lives = 2; G.runTime = 96;
-    t.dashCd = 1.6;
-    G.farmer.wx = G.dist * PX_PER_M - 9 * PX_PER_M; G.farmer.mode = 'chase';
+    t.hidden = true; t.hideT = 3.0; t.dashCd = 1.6;
+    G.farmer.wx = G.dist * PX_PER_M - 9 * PX_PER_M; G.farmer.mode = 'search'; G.farmer.lane = 1;
     G.gap = 9;
     G.field.items = [
       place({ kind: 'fire', x: G.dist * PX_PER_M + 150, lane: 1, hit: false }),
@@ -63,6 +69,7 @@ export function applyShot(G, name) {
   // end: escaped at the forest gate.
   G.dist = 2200; G.stage = 2; G.score = 5170; G.corn = 57; G.feathers = 4; G.lives = 3; G.runTime = 132;
   G.mode = 'escaped';
+  G.best = 5170; G.newBest = true;
   G.farmer.wx = G.dist * PX_PER_M - 118 * PX_PER_M; G.farmer.mode = 'patrol';
   G.gap = 118;
   G.field.covers = [place({ kind: 'bush', x: G.dist * PX_PER_M + 120, lane: 2 })];

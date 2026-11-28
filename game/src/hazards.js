@@ -9,6 +9,10 @@ export function createField(seed) {
 
 export function seedField(field, mulberry32) {
   field.rng = mulberry32(field.seed);
+  // A hiding spot is guaranteed near each gate, so hiding is a real option
+  // where the farmer blocks the door.
+  field.covers.push({ kind: 'hay', x: 560 * PX_PER_M, lane: 1 });
+  field.covers.push({ kind: 'hay', x: 1360 * PX_PER_M, lane: 1 });
 }
 
 function camX(G) { return G.dist * PX_PER_M - G.turkey.x; }
@@ -66,7 +70,7 @@ export function collideField(G, sound) {
     if (it.kind === 'fence' || it.kind === 'fire') {
       if (dx < 42 && it.lane === t.lane && t.yOff < 26 && !t.hidden) {
         it.hit = true;
-        hurtTurkey(G, sound);
+        hurtTurkey(G, sound, it.kind === 'fire' ? 'fire' : 'fence');
         msgs.push(it.kind === 'fire' ? 'Hot oven!' : 'Fence!');
       }
     } else if (it.kind === 'puddle') {
@@ -76,7 +80,7 @@ export function collideField(G, sound) {
     } else if (it.kind === 'knife') {
       if (it.y > LANES[it.lane] - 30 && dx < 40 && it.lane === t.lane && t.yOff < 26 && !t.hidden) {
         it.hit = true;
-        hurtTurkey(G, sound);
+        hurtTurkey(G, sound, 'knife');
         msgs.push('Knife!');
       }
     }

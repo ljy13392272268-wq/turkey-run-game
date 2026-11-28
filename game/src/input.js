@@ -34,6 +34,10 @@ export class Input {
   onGesture(fn) { this.gestureFns.push(fn); }
   down(...keys) { return keys.some((k) => this.held.has(k)); }
   pressed(...keys) { return keys.some((k) => this.edges.has(k)); }
+  // Drop keys from the edge set once a transition has used them, so a
+  // frame that runs two update steps cannot fire the same keypress twice
+  // (pause then instantly resume, or mute twice).
+  consume(...keys) { for (const k of keys) this.edges.delete(k); }
   takeClicks() { const c = this.clicks; this.clicks = []; return c; }
   endFrame() { this.edges.clear(); }
 }
