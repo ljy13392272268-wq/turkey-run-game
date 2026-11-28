@@ -152,7 +152,7 @@ function update(G, dt, input) {
     G.nextGate = gate === 600 ? 1400 : null;
     G.gateClean = true;
     sendFarmerToGate(G, gate);
-    setBanner(G, gate === 600 ? 'THE BARN — the farmer blocks the door!' : 'THE KITCHEN — run! The oven is hot!');
+    setBanner(G, gate === 600 ? 'THE BARN — slow down and wait him out (+200)' : 'THE KITCHEN — wait him out (+200) or dash!');
   }
   const newStage = stageAt(G.dist);
   if (newStage !== G.stage) {

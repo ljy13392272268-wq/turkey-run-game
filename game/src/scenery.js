@@ -21,7 +21,7 @@ export function drawBackground(ctx, G) {
   // Sun and clouds (farmyard only, warm light).
   if (stage === 0) {
     ctx.fillStyle = '#ffe9a8';
-    ctx.beginPath(); ctx.arc(1050, 110, 52, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(1050, 165, 52, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     cloud(ctx, 220 - (cam * 0.05 % 1400), 90); cloud(ctx, 700 - (cam * 0.05 % 1400), 150);
     // Depth for the longest stretch: a parallax fence line, a barn
@@ -98,9 +98,9 @@ export function drawBackground(ctx, G) {
     for (let i = 0; i < 4; i++) {
       const px = 120 + i * 150;
       ctx.strokeStyle = '#5a3a20'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, 70); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, 150); ctx.stroke();
       ctx.fillStyle = '#444';
-      ctx.beginPath(); ctx.arc(px, 96, 30, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(px, 176, 30, 0, 7); ctx.fill();
     }
   }
   if (stage === 3) {

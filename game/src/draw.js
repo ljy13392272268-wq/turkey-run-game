@@ -258,11 +258,11 @@ export function drawItem(ctx, it, time, stage) {
     ctx.fillRect(it.sx - 38, y + 4, 10, 6);
     ctx.fillRect(it.sx + 28, y + 4, 10, 6);
   } else if (it.kind === 'knife') {
-    const ky = it.y - 30;
+    const ky = it.y - 6;
     ctx.save(); ctx.translate(it.sx, ky); ctx.rotate(0.5);
     ctx.fillStyle = '#c0c8d0';
     ctx.beginPath(); ctx.moveTo(-6, -34); ctx.lineTo(6, -34); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#3a2412'; ctx.fillRect(-6, 6, 12, 16);
+    ctx.fillStyle = '#3a2412'; ctx.fillRect(-6, -50, 12, 16);
     ctx.restore();
     // Shadow marker on the ground while falling. A hanging knife
     // (stuck = -1) casts none — it has not dropped yet.

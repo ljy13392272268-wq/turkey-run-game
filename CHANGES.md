@@ -71,6 +71,21 @@
   screen leaves a 0.2 s dust puff where he stood.
 - Screenshots: the kitchen's stuck knife moved to lane 2, off the oven.
 
+## Round 5 changes
+
+- The farm sun sits lower (y 165, not 110), so the top-right HUD
+  panel no longer cuts a corner out of it on the cover and title shots.
+- The kitchen pots hang lower (rope to y 150, pot centre y 176), so
+  they clear the top-left HUD panel instead of bleeding through it
+  as dark circles over the score.
+- The gate banner now tells the player the third option: slow down
+  and wait the guard out for +200, instead of only "dash or switch".
+- A stuck knife reads the right way up: the tip lands on the ground
+  and the handle sits above the wide end of the blade, not below it.
+- Not changed: the hide overlap (the farmer can hover 1.5 m ahead of
+  a hidden turkey and cover it). Fixing it would move the chase
+  balance, so it stays for a later round.
+
 ## Files
 
 - main.ts — copies game/ + screenshots/ to the output dir, writes dossier.json.
