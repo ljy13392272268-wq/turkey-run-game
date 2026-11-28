@@ -1,0 +1,117 @@
+// scenery.js — the three stages plus the forest gate. Sky, ground and the
+// big background props are all drawn here; the game pieces live in draw.js.
+import { VIEW_W, VIEW_H, LANES, PX_PER_M, FINISH_M } from './util.js';
+
+const SKY = [
+  { top: '#e8823a', mid: '#f7c98a', ground: '#c98a4b', band: ['#b5773a', '#a96a33', '#9a5f2c'] },
+  { top: '#7a4a2b', mid: '#a9713f', ground: '#8a5a30', band: ['#6d4525', '#5f3c20', '#53331b'] },
+  { top: '#8a5a3c', mid: '#c08a5a', ground: '#7a4a2e', band: ['#5f3a24', '#52311e', '#452819'] },
+  { top: '#2e6b34', mid: '#7ab648', ground: '#5a8a3c', band: ['#4a7a30', '#3f6b28', '#356020'] },
+];
+
+export function drawBackground(ctx, G) {
+  // Once past the finish line the kitchen gives way to the forest.
+  const stage = G.dist >= FINISH_M ? 3 : G.stage;
+  const s = SKY[stage];
+  const cam = G.dist * PX_PER_M - G.turkey.x;
+  // Sky.
+  const sky = ctx.createLinearGradient(0, 0, 0, 540);
+  sky.addColorStop(0, s.top); sky.addColorStop(0.7, s.mid); sky.addColorStop(1, s.ground);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, VIEW_W, 560);
+  // Sun and clouds (farmyard only, warm light).
+  if (stage === 0) {
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath(); ctx.arc(1050, 110, 52, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    cloud(ctx, 220 - (cam * 0.05 % 1400), 90); cloud(ctx, 700 - (cam * 0.05 % 1400), 150);
+  }
+  if (stage === 1) {
+    // Barn beams and hanging lanterns.
+    ctx.fillStyle = '#4a2e1a';
+    for (let i = 0; i < 5; i++) ctx.fillRect(i * 300 - (cam * 0.3 % 300), 0, 26, 540);
+    for (let i = 0; i < 4; i++) {
+      const lx = i * 340 + 120 - (cam * 0.3 % 340);
+      ctx.fillStyle = '#3a2412'; ctx.fillRect(lx - 1, 0, 2, 96);
+      ctx.fillStyle = '#ffb347';
+      ctx.beginPath(); ctx.arc(lx, 118, 14, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,180,70,0.25)';
+      ctx.beginPath(); ctx.arc(lx, 118, 34, 0, 7); ctx.fill();
+    }
+  }
+  if (stage === 2) {
+    // Kitchen tiles and the menu board.
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 17; x++) ctx.fillRect(x * 78 + (y % 2 ? 39 : 0) - 39, y * 62, 74, 58);
+    ctx.fillStyle = '#3a2412';
+    ctx.fillRect(880, 60, 330, 150);
+    ctx.fillStyle = '#f7e8c8';
+    ctx.font = 'bold 26px Georgia'; ctx.textAlign = 'center';
+    ctx.fillText('TONIGHT', 1045, 108);
+    ctx.fillText('ROAST TURKEY', 1045, 146);
+    ctx.font = '16px Georgia';
+    ctx.fillText('— the farmer is hungry —', 1045, 178);
+    ctx.textAlign = 'left';
+    // Hanging pots.
+    for (let i = 0; i < 4; i++) {
+      const px = 120 + i * 150;
+      ctx.strokeStyle = '#5a3a20'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, 70); ctx.stroke();
+      ctx.fillStyle = '#444';
+      ctx.beginPath(); ctx.arc(px, 96, 30, 0, 7); ctx.fill();
+    }
+  }
+  if (stage === 3) {
+    // Forest: a row of pines along the horizon.
+    for (let i = 0; i < 8; i++) {
+      const tx = i * 190 + 60 - (cam * 0.3 % 190);
+      ctx.fillStyle = '#1e4d24';
+      ctx.beginPath(); ctx.moveTo(tx, 540); ctx.lineTo(tx + 34, 420); ctx.lineTo(tx + 68, 540); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2e6b34';
+      ctx.beginPath(); ctx.moveTo(tx + 10, 500); ctx.lineTo(tx + 34, 410); ctx.lineTo(tx + 58, 500); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#5a3a20'; ctx.fillRect(tx + 28, 540, 12, 20);
+    }
+  }
+  // Horizon hills / treeline.
+  ctx.fillStyle = stage === 2 ? '#5a3423' : '#7a5a30';
+  ctx.beginPath(); ctx.moveTo(0, 540);
+  for (let x = 0; x <= VIEW_W; x += 80) ctx.lineTo(x, 500 + Math.sin((x + cam * 0.4) / 220) * 18);
+  ctx.lineTo(VIEW_W, 560); ctx.lineTo(0, 560); ctx.closePath(); ctx.fill();
+  // Ground: three lane bands.
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = s.band[i];
+    ctx.fillRect(0, LANES[i] - 34, VIEW_W, 68);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(0, LANES[i] + 30, VIEW_W, 4);
+  }
+  // Stage gate arches at 600m, 1400m, 2200m.
+  for (const gate of [600, 1400, 2200]) {
+    const gx = gate * PX_PER_M - cam;
+    if (gx > -160 && gx < VIEW_W + 160) drawGate(ctx, gx, gate);
+  }
+  // Falling leaves (ambient, deterministic from the seeded list).
+  ctx.fillStyle = 'rgba(214,120,40,0.85)';
+  for (const lf of G.leaves) {
+    const lx = (lf.x - cam * lf.par + G.time * lf.drift) % (VIEW_W + 80) - 40;
+    const ly = 60 + ((lf.y + G.time * lf.fall) % 460);
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(lf.rot + G.time * lf.spin);
+    ctx.fillRect(-7, -4, 14, 8); ctx.restore();
+  }
+}
+
+function cloud(ctx, x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 26, 0, 7); ctx.arc(x + 30, y - 10, 30, 0, 7); ctx.arc(x + 62, y, 24, 0, 7);
+  ctx.fill();
+}
+
+function drawGate(ctx, gx, gate) {
+  ctx.fillStyle = '#5a3a20';
+  ctx.fillRect(gx - 8, 380, 16, 180);
+  ctx.fillRect(gx + 140, 380, 16, 180);
+  ctx.fillRect(gx - 8, 380, 164, 22);
+  ctx.fillStyle = '#f7e8c8';
+  ctx.font = 'bold 22px Georgia'; ctx.textAlign = 'center';
+  const label = gate === 600 ? 'THE BARN' : gate === 1400 ? 'THE KITCHEN' : 'THE FOREST';
+  ctx.fillText(label, gx + 74, 410);
+  ctx.textAlign = 'left';
+}
