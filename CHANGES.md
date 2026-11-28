@@ -86,6 +86,21 @@
   a hidden turkey and cover it). Fixing it would move the chase
   balance, so it stays for a later round.
 
+## Round 6 changes
+
+- Hiding draws the cover the turkey actually hid in: startHide records
+  the cover's kind, and the hidden drawing reuses the same shape the
+  scenery draws for it (green bush, potted herb, stump, haystack,
+  cabinet, mossy log), with the eyes peeking over its top edge. A bush
+  no longer turns into a yellow haystack while the real bush scrolls
+  past beside it.
+- While hidden, the real cover the turkey is crouched in is skipped in
+  the scenery pass, so there is only one of it on screen.
+- The hide-end banner no longer claims the farmer "walked past" when
+  he is 15 m behind the turkey: it now reads "He lost you — run!".
+- Not changed: the hide overlap (see round 5). The sixth-round review
+  also judged it not worth fixing (0.2-1.0 s, visual only).
+
 ## Files
 
 - main.ts — copies game/ + screenshots/ to the output dir, writes dossier.json.

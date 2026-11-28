@@ -30,7 +30,7 @@ export function updateTurkey(G, dt, input, sound) {
   if (input.pressed('ArrowDown') && !t.hidden) { t.lane = Math.min(2, t.lane + 1); sound.click(); input.consume('ArrowDown'); }
   if (input.pressed('s')) {
     const cover = nearCover(G);
-    if (cover && !t.hidden) startHide(G, sound);
+    if (cover && !t.hidden) startHide(G, sound, cover);
   }
   // Jump.
   if (input.pressed(' ') && t.onGround && !t.hidden) {
@@ -60,7 +60,7 @@ export function updateTurkey(G, dt, input, sound) {
         t.hideT = 0.5; G.hideExtends += 1;
       } else {
         endHide(G);
-        if (gap > 15 || G.farmer.mode === 'patrol') G.banner = { text: 'He walked past — run!', t: 1.6 };
+        if (gap > 15 || G.farmer.mode === 'patrol') G.banner = { text: 'He lost you — run!', t: 1.6 };
       }
     } else if (input.pressed('ArrowLeft', 'ArrowRight', ' ')) endHide(G);
   }
@@ -85,16 +85,19 @@ export function updateTurkey(G, dt, input, sound) {
   return speed;
 }
 
-function startHide(G, sound) {
+function startHide(G, sound, cover) {
   const t = G.turkey;
   t.hidden = true; t.hideT = 4.2;
   G.hideExtends = 0;
+  // Remember what the turkey hid in, so the hidden drawing matches it
+  // (a bush stays a bush) and the real cover is not painted twice.
+  G.hideKind = cover.kind; G.hideCover = cover;
   onTurkeyHidden(G);
   sound.hide();
 }
 
 function endHide(G) {
-  G.turkey.hidden = false; G.turkey.hideT = 0;
+  G.turkey.hidden = false; G.turkey.hideT = 0; G.hideCover = null;
   // A short grace window on emerging, so stepping out of cover is
   // never an instant catch.
   G.turkey.invuln = Math.max(G.turkey.invuln, 0.6);

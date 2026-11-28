@@ -16,40 +16,22 @@ export function drawTurkey(ctx, G) {
   ctx.save();
   if (hero !== 1) { ctx.translate(x, y); ctx.scale(hero, hero); ctx.translate(-x, -y); }
   if (t.hidden) {
-    // Crouched in cover: only the eyes peek out. In the kitchen the cover
-    // is a cabinet door, so the eyes peek over its top edge instead; in
-    // the forest it is a fallen log. The forest is only the last 100 m,
-    // still stage 2 in the code, so the distance check has to come
-    // first — or the kitchen cabinet wins there and the turkey hides
-    // behind a cabinet in the woods.
-    if (G.dist >= 2100) {
-      ctx.fillStyle = '#5a3a20';
-      ctx.fillRect(x - 46, LANES[t.lane] - 2, 92, 26);
-      ctx.fillStyle = '#8a5a30';
-      ctx.fillRect(x - 46, LANES[t.lane] - 2, 92, 8);
-      ctx.fillStyle = '#f7e8c8';
-      ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 8, 7, 0, 7); ctx.fill();
-      ctx.fillStyle = '#222';
-      ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 8, 3.5, 0, 7); ctx.fill();
-      ctx.restore();
-      return;
-    }
-    if (G.stage === 2) {
-      ctx.fillStyle = '#6d4525';
-      ctx.fillRect(x - 46, LANES[t.lane] - 6, 92, 30);
-      ctx.fillStyle = '#f7e8c8';
-      ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 12, 7, 0, 7); ctx.fill();
-      ctx.fillStyle = '#222';
-      ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 12, 3.5, 0, 7); ctx.fill();
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = '#d9a441';
-    ctx.beginPath(); ctx.ellipse(x, LANES[t.lane] - 8, 46, 26, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(x + 18, LANES[t.lane] - 22, 6, 0, 7); ctx.fill();
+    // Hidden in cover: draw the cover the turkey actually hid in, so a
+    // bush stays a bush instead of turning into a haystack. The real
+    // cover is skipped in the scenery pass while hidden, so there is
+    // only one of it. The eyes peek over the top edge of the shape.
+    const dispStage = G.dist >= 2100 ? 3 : G.stage;
+    const kind = G.hideKind || 'hay';
+    drawCover(ctx, { kind, sx: x, lane: t.lane }, dispStage);
+    // Top edge of each shape, relative to the lane line, by kind/stage:
+    // hay is the farm ellipse / kitchen cabinet / forest log, bush is
+    // the farm bush / kitchen herb pot / forest stump.
+    const TOP = { hay: [-26, -26, -56, -14], bush: [-44, -44, -46, -42] };
+    const topY = y + (TOP[kind] ? TOP[kind][dispStage] : -26);
+    ctx.fillStyle = '#f7e8c8';
+    ctx.beginPath(); ctx.arc(x + 12, topY - 6, 7, 0, 7); ctx.fill();
     ctx.fillStyle = '#222';
-    ctx.beginPath(); ctx.arc(x + 20, LANES[t.lane] - 22, 3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 14, topY - 6, 3.5, 0, 7); ctx.fill();
     ctx.restore();
     return;
   }

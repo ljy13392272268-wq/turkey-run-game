@@ -220,7 +220,10 @@ function render(G, ctx) {
   // The display stage (forest from 2,100 m) decides the props, so the
   // forest shows stumps and logs, not kitchen cabinets.
   const dispStage = G.dist >= 2100 ? 3 : G.stage;
-  for (const c of G.field.covers) drawCover(ctx, c, dispStage);
+  // The cover the turkey is hiding in is drawn with the turkey
+  // instead, so it is not painted twice (once as scenery, once as
+  // the hide the turkey is crouched in).
+  for (const c of G.field.covers) { if (G.turkey.hidden && c === G.hideCover) continue; drawCover(ctx, c, dispStage); }
   for (const p of G.field.pickups) drawPickup(ctx, p, G.time);
   for (const it of G.field.items) drawItem(ctx, it, G.time, dispStage);
   G.farmer.sx = farmerScreenX(G);
