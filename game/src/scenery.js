@@ -24,6 +24,25 @@ export function drawBackground(ctx, G) {
     ctx.beginPath(); ctx.arc(1050, 110, 52, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     cloud(ctx, 220 - (cam * 0.05 % 1400), 90); cloud(ctx, 700 - (cam * 0.05 % 1400), 150);
+    // Depth for the longest stretch: a parallax fence line, a barn
+    // silhouette and haystacks, all muted so they never fight the
+    // foreground. The horizon hills sit in front of their feet.
+    const par = cam * 0.35;
+    ctx.strokeStyle = '#8a5a30'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 452); ctx.lineTo(VIEW_W, 452); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 472); ctx.lineTo(VIEW_W, 472); ctx.stroke();
+    for (let x = 60 - (par % 120); x < VIEW_W + 60; x += 120) {
+      ctx.beginPath(); ctx.moveTo(x, 436); ctx.lineTo(x, 488); ctx.stroke();
+    }
+    const bx = 980 - (par % 1400);
+    ctx.fillStyle = '#5a3a20';
+    ctx.fillRect(bx, 420, 180, 100);
+    ctx.beginPath(); ctx.moveTo(bx - 10, 420); ctx.lineTo(bx + 30, 370); ctx.lineTo(bx + 90, 350); ctx.lineTo(bx + 150, 370); ctx.lineTo(bx + 190, 420); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8a5a30';
+    for (const hx of [240, 720]) {
+      const sx = hx - (par % 900);
+      ctx.beginPath(); ctx.ellipse(sx, 505, 70, 22, 0, 0, 7); ctx.fill();
+    }
   }
   if (stage === 1) {
     // Barn beams and hanging lanterns, plus hay bales, a pitchfork and
@@ -94,11 +113,18 @@ export function drawBackground(ctx, G) {
       ctx.fillStyle = '#5a3a20'; ctx.fillRect(tx + 28, 540, 12, 20);
     }
   }
-  // Horizon hills / treeline.
-  ctx.fillStyle = stage === 2 ? '#5a3423' : '#7a5a30';
-  ctx.beginPath(); ctx.moveTo(0, 540);
-  for (let x = 0; x <= VIEW_W; x += 80) ctx.lineTo(x, 500 + Math.sin((x + cam * 0.4) / 220) * 18);
-  ctx.lineTo(VIEW_W, 560); ctx.lineTo(0, 560); ctx.closePath(); ctx.fill();
+  // Horizon hills / treeline — only outdoors. In the kitchen the wall
+  // meets the floor at a countertop edge, not a hill line; in the
+  // forest the pines are the treeline, and a hill would cut them off.
+  if (stage === 2) {
+    ctx.fillStyle = '#4a2e1a';
+    ctx.fillRect(0, 540, VIEW_W, 20);
+  } else if (stage !== 3) {
+    ctx.fillStyle = '#7a5a30';
+    ctx.beginPath(); ctx.moveTo(0, 540);
+    for (let x = 0; x <= VIEW_W; x += 80) ctx.lineTo(x, 500 + Math.sin((x + cam * 0.4) / 220) * 18);
+    ctx.lineTo(VIEW_W, 560); ctx.lineTo(0, 560); ctx.closePath(); ctx.fill();
+  }
   // Ground: one solid base from the first lane to the bottom of the
   // canvas, then the three lane bands on top. The base used to stop at
   // each band, leaving three unpainted strips (586–606, 674–694,
@@ -111,6 +137,18 @@ export function drawBackground(ctx, G) {
     ctx.fillRect(0, LANES[i] - 34, VIEW_W, 68);
     ctx.fillStyle = 'rgba(0,0,0,0.12)';
     ctx.fillRect(0, LANES[i] + 30, VIEW_W, 4);
+  }
+  if (stage === 2) {
+    // Kitchen tile floor: vertical seams and alternating tints over
+    // the ground, so the kitchen floor is not the farm's dirt.
+    for (let x = 0; x < VIEW_W; x += 80) {
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      ctx.fillRect(x, LANES[0] - 34, 3, VIEW_H - (LANES[0] - 34));
+    }
+    for (let x = 0; x < VIEW_W; x += 160) {
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(x, LANES[0] - 34, 80, VIEW_H - (LANES[0] - 34));
+    }
   }
   // Stage gate arches at 600m, 1400m, 2200m.
   for (const gate of [600, 1400, 2200]) {

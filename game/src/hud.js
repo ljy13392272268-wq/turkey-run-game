@@ -87,6 +87,15 @@ export function drawHud(ctx, G) {
     outlineText(ctx, G.banner.text, 640, 180);
     ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
+  // Caught flash: after a catch the prompt sits in the middle of the
+  // screen, big and backed, for 2.0 s — not a small line at the edge.
+  if (G.caughtFlash > 0) {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(440, 356, 400, 76);
+    ctx.fillStyle = '#e74c3c'; ctx.font = 'bold 28px Georgia'; ctx.textAlign = 'center';
+    outlineText(ctx, 'CAUGHT!  One life lost!', 640, 408);
+    ctx.textAlign = 'left';
+  }
   // Mute button.
   G.ui.muteBtn = { x: 1240, y: 100, w: 30, h: 30 };
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(1240, 100, 30, 30);
@@ -131,12 +140,11 @@ export function drawTitle(ctx, G) {
   // new random course, and the best score carries across courses.
   ctx.fillStyle = '#f7c98a'; ctx.font = '16px Georgia';
   ctx.fillText('COURSE ' + G.seed, 640, 258);
-  ctx.font = '19px Georgia';
-  ctx.fillText('The farmer wants roast turkey for Thanksgiving.', 640, 282);
-  ctx.fillText('Run 2,200 m through the farmyard, the barn and', 640, 310);
-  ctx.fillText('the kitchen — and do not get caught.', 640, 338);
+  // The story line, as the brief writes it.
+  ctx.fillStyle = '#fff'; ctx.font = '20px Georgia';
+  ctx.fillText('Thanksgiving is coming. Run, turkey, run!', 640, 310);
   ctx.font = 'bold 19px Georgia'; ctx.fillStyle = '#f1c40f';
-  ctx.fillText('↑↓ lanes   ←→ pace   SPACE jump   SHIFT dash', 640, 390);
+  ctx.fillText('↑↓/W lanes · A/D pace · SPACE jump · SHIFT dash (hold 0.3 s)', 640, 390);
   ctx.fillText('S by a haystack or bush: HIDE', 640, 418);
   ctx.fillStyle = '#fff'; ctx.font = '18px Georgia';
   ctx.fillText('P pause · M mute · R restart', 640, 448);

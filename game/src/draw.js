@@ -68,19 +68,23 @@ export function drawTurkey(ctx, G) {
   ctx.strokeStyle = '#e8862a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - 8, y + 16); ctx.lineTo(x - 12 + legSwing, footY); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x + 8, y + 16); ctx.lineTo(x + 12 - legSwing, footY); ctx.stroke();
-  // Tail fan.
+  // Tail fan, tucked close to the body so it reads as one bird.
   for (let i = -2; i <= 2; i++) {
     ctx.fillStyle = i % 2 === 0 ? '#8a5a2b' : '#a9713f';
-    ctx.save(); ctx.translate(x - 26, y - 2); ctx.rotate(-0.5 + i * 0.35 + Math.sin(t.runPhase) * 0.04);
-    ctx.beginPath(); ctx.ellipse(-22, -8, 26, 11, 0, 0, 7); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(x - 20, y - 2); ctx.rotate(-0.5 + i * 0.35 + Math.sin(t.runPhase) * 0.04);
+    ctx.beginPath(); ctx.ellipse(-16, -6, 22, 10, 0, 0, 7); ctx.fill(); ctx.restore();
   }
-  // Body, with a warm rim light so the brown bird reads against dark ground.
+  // Body. The rim light is only the upper-left arc (10 to 1 o'clock):
+  // a full outline turns the bird into a nest or a bowl. A darker
+  // belly inside gives the body volume.
   ctx.fillStyle = '#7a4a22';
   ctx.beginPath(); ctx.ellipse(x, y, 36, 27, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = '#f7c98a'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(x, y, 36, 27, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, 36, 27, 0, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
   ctx.fillStyle = '#96622f';
   ctx.beginPath(); ctx.ellipse(x + 4, y + 4, 26, 18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5f3a1a';
+  ctx.beginPath(); ctx.ellipse(x + 2, y + 14, 22, 10, 0, 0, 7); ctx.fill();
   // Wing.
   ctx.fillStyle = '#5f3a1a';
   ctx.beginPath(); ctx.ellipse(x - 2, y - 2 + Math.sin(t.runPhase * 2) * 2, 20, 12, -0.3, 0, 7); ctx.fill();
@@ -105,7 +109,7 @@ export function drawFarmer(ctx, G) {
   if (x === undefined || x < -120 || x > 1400) return;
   // He runs in a lane now, and drifts toward the turkey's lane in a chase.
   const y = LANES[f.lane] + 6;
-  const chase = f.mode === 'chase' || f.mode === 'guard';
+  const chase = f.mode === 'chase' || f.mode === 'guard' || f.mode === 'approach' || f.mode === 'exit';
   const guard = f.mode === 'guard';
   const hero = G.mode === 'title' ? 1.55 : 1;
   ctx.save();
@@ -220,18 +224,34 @@ export function drawItem(ctx, it, time, stage) {
       ctx.beginPath(); ctx.moveTo(it.sx - 12, y + 4); ctx.quadraticCurveTo(it.sx + 2, y - 26 + flick, it.sx + 14, y + 4); ctx.closePath(); ctx.fill();
       return;
     }
-    // An oven with a glowing mouth, not a campfire on the floor.
+    // An oven: steel body with a door frame, an arched fire mouth,
+    // a handle on the right, two knobs and two feet — a kitchen
+    // appliance, not a black box with a white bar.
     ctx.fillStyle = '#2c2f33';
     ctx.fillRect(it.sx - 42, y - 58, 84, 62);
     ctx.fillStyle = '#1a1d20';
     ctx.fillRect(it.sx - 42, y - 58, 84, 10);
+    ctx.strokeStyle = '#c0c8d0'; ctx.lineWidth = 3;
+    ctx.strokeRect(it.sx - 36, y - 48, 72, 48);
     const flick = Math.sin(time * 11 + it.x) * 4;
     ctx.fillStyle = '#e67e22';
-    ctx.beginPath(); ctx.moveTo(it.sx - 28, y + 4); ctx.quadraticCurveTo(it.sx - 12, y - 46 + flick, it.sx, y + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(it.sx - 26, y + 4);
+    ctx.quadraticCurveTo(it.sx - 26, y - 42 + flick, it.sx, y - 46 + flick);
+    ctx.quadraticCurveTo(it.sx + 26, y - 42 + flick, it.sx + 26, y + 4);
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#f1c40f';
-    ctx.beginPath(); ctx.moveTo(it.sx - 14, y + 4); ctx.quadraticCurveTo(it.sx + 2, y - 30 + flick, it.sx + 16, y + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(it.sx - 14, y + 4);
+    ctx.quadraticCurveTo(it.sx - 14, y - 28 + flick, it.sx, y - 32 + flick);
+    ctx.quadraticCurveTo(it.sx + 14, y - 28 + flick, it.sx + 14, y + 4);
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#c0c8d0';
-    ctx.fillRect(it.sx - 34, y - 52, 68, 5);
+    ctx.fillRect(it.sx + 38, y - 48, 5, 36);
+    ctx.fillStyle = '#e8e8e8';
+    ctx.beginPath(); ctx.arc(it.sx - 22, y - 53, 4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(it.sx - 8, y - 53, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1a1d20';
+    ctx.fillRect(it.sx - 38, y + 4, 10, 6);
+    ctx.fillRect(it.sx + 28, y + 4, 10, 6);
   } else if (it.kind === 'knife') {
     const ky = it.y - 30;
     ctx.save(); ctx.translate(it.sx, ky); ctx.rotate(0.5);
@@ -239,8 +259,9 @@ export function drawItem(ctx, it, time, stage) {
     ctx.beginPath(); ctx.moveTo(-6, -34); ctx.lineTo(6, -34); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#3a2412'; ctx.fillRect(-6, 6, 12, 16);
     ctx.restore();
-    // Shadow marker on the ground while falling.
-    if (it.stuck <= 0) {
+    // Shadow marker on the ground while falling. A hanging knife
+    // (stuck = -1) casts none — it has not dropped yet.
+    if (it.stuck === 0) {
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(it.sx, y + 10, 22, 5, 0, 0, 7); ctx.fill();
     }

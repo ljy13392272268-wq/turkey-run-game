@@ -5,7 +5,7 @@ import { onTurkeyHidden } from './farmer.js';
 export function createTurkey() {
   return {
     lane: 1, x: 300, yOff: 0, vy: 0, onGround: true,
-    hidden: false, hideT: 0, invuln: 0, dashT: 0, dashCd: 0,
+    hidden: false, hideT: 0, invuln: 0, dashT: 0, dashCd: 0, dashRamp: 0,
     boostT: 0, slowT: 0, stepT: 0, blink: 0, runPhase: 0,
   };
 }
@@ -21,9 +21,9 @@ export function updateTurkey(G, dt, input, sound) {
 
   // Lane changes. Down only changes lane now: hiding is S alone, so
   // pressing down by a bush no longer sucks the turkey into hiding.
-  // Movement is arrow keys only — WASD was half-mapped (W up, S hide,
-  // A/D pace, no down), so the stray W/A/D bindings are gone.
-  if (input.pressed('ArrowUp')) { t.lane = Math.max(0, t.lane - 1); sound.click(); }
+  // WASD works alongside the arrows: W is lane-up (S stays hide),
+  // A/D are the pace keys.
+  if (input.pressed('ArrowUp', 'w')) { t.lane = Math.max(0, t.lane - 1); sound.click(); }
   if (input.pressed('ArrowDown')) { t.lane = Math.min(2, t.lane + 1); sound.click(); }
   if (input.pressed('s')) {
     const cover = nearCover(G);
@@ -38,11 +38,13 @@ export function updateTurkey(G, dt, input, sound) {
     t.yOff -= t.vy * dt;
     if (t.yOff <= 0) { t.yOff = 0; t.vy = 0; t.onGround = true; sound.land(); }
   }
-  // Dash.
+  // Dash. It ramps to full speed over 0.15 s instead of jumping there,
+  // so a first-time dash does not overshoot straight into a fence.
   if (input.pressed('Shift') && t.dashCd <= 0 && !t.hidden) {
-    t.dashT = 0.35; t.dashCd = 2.2; sound.dash();
+    t.dashT = 0.35; t.dashCd = 2.2; t.dashRamp = 0; sound.dash();
   }
   t.dashT = Math.max(0, t.dashT - dt);
+  if (t.dashT > 0) t.dashRamp = Math.min(1, t.dashRamp + dt / 0.15);
   // Hide countdown. If the farmer is right behind when the hide runs
   // out, it auto-extends 0.5 s (up to four times, until he walks past)
   // instead of handing the turkey to him; emerging always gives a
@@ -60,14 +62,16 @@ export function updateTurkey(G, dt, input, sound) {
     } else if (input.pressed('ArrowLeft', 'ArrowRight', ' ')) endHide(G);
   }
   // Pace keys move the turkey's screen x and change scroll speed.
-  const wantX = input.down('ArrowLeft') ? 200 : input.down('ArrowRight') ? 500 : 320;
+  const left = input.down('ArrowLeft', 'a');
+  const right = input.down('ArrowRight', 'd');
+  const wantX = left ? 200 : right ? 500 : 320;
   t.x += clamp(wantX - t.x, -340 * dt, 340 * dt);
   t.x = clamp(t.x, TURKEY_MIN_X, TURKEY_MAX_X);
 
   let speed = 205;
-  if (input.down('ArrowLeft')) speed = 140;
-  if (input.down('ArrowRight')) speed = 275;
-  if (t.dashT > 0) speed *= 1.9;
+  if (left) speed = 140;
+  if (right) speed = 275;
+  if (t.dashT > 0) speed *= 1 + 0.9 * t.dashRamp;
   if (t.boostT > 0) speed *= 1.35;
   if (t.slowT > 0) speed *= 0.55;
   if (t.hidden) speed *= 0.2;
@@ -102,6 +106,9 @@ export function hurtTurkey(G, sound, cause) {
   G.farmer.stunT = 2.0;
   G.farmer.wx -= 110;
   G.shake = 0.35;
+  // Half a second of slow motion on every hit, so the player sees
+  // what caught them instead of just losing a heart.
+  G.slowT = 0.5;
   sound.hit();
   return true;
 }

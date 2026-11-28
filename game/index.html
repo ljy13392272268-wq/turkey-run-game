@@ -7,10 +7,12 @@
 <title>Turkey Run — Thanksgiving Escape</title>
 <style>
   html, body { margin: 0; padding: 0; background: #2a1a0e; overflow: hidden; }
-  /* The canvas keeps its 1280x800 aspect but never grows taller than
-     the viewport, so on a 1366x768 laptop the third lane and the
-     RUN AGAIN button stay on screen. */
-  #wrap { width: min(1280px, 100vw, calc((100vh - 32px) * 1.6)); margin: 0 auto; }
+  /* The canvas keeps its 1280x800 aspect and fills the viewport
+     exactly — no page-coloured border around the game, so a
+     screenshot of the page is a screenshot of the game. On a
+     1366x768 laptop the width is capped by the height, so the third
+     lane and the RUN AGAIN button stay on screen. */
+  #wrap { width: min(1280px, 100vw, calc(100vh * 1.6)); margin: 0 auto; }
   canvas { display: block; width: 100%; height: auto; background: #f7c98a; }
   /* The status line is for screen readers only (aria-live) — it used
      to sit under the canvas as a visible debug line. */

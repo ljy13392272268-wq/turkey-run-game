@@ -27,7 +27,7 @@ export function applyShot(G, name) {
     // The title screen's key art pose, centre-bottom in lane 2: the
     // turkey large under the panel, the farmer behind it with his
     // cleaver, the oven glowing on the right. This is the pose the
-    // player sees on load too — the cover is the real first screen.
+    // player sees on load too. (The cover is the play shot, not this.)
     t.lane = 2; t.x = 560; t.runPhase = 1.2;
     G.farmer.wx = -180; G.farmer.mode = 'chase'; G.farmer.lane = 2; G.farmer.step = 0.4;
     G.gap = 26;
@@ -43,7 +43,7 @@ export function applyShot(G, name) {
     G.gap = -10;
     G.field.items = [
       place({ kind: 'fence', x: G.dist * PX_PER_M + 260, lane: 1, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 420, lane: 2, y: LANES[2] - 150, vy: 500, stuck: 0, landed: false, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 200, lane: 2, y: LANES[2] - 150, vy: 500, stuck: 0, landed: false, hit: false }),
       place({ kind: 'puddle', x: G.dist * PX_PER_M + 520, lane: 0, hit: false }),
     ];
     for (let i = 0; i < 3; i++) G.field.pickups.push(place({ kind: 'corn', x: G.dist * PX_PER_M + 220 + i * 55, lane: 0, got: false }));
@@ -56,12 +56,13 @@ export function applyShot(G, name) {
     // Score and pickups are inside what a real run reaches.
     G.dist = 1782; G.stage = 2; G.score = 3764; G.corn = 10; G.feathers = 2; G.lives = 3; G.runTime = 96;
     t.hidden = false; t.hideT = 0; t.dashCd = 1.6;
-    G.farmer.wx = (G.dist - 6) * PX_PER_M; G.farmer.mode = 'chase'; G.farmer.lane = 1; G.farmer.step = 0.4;
-    G.gap = 6;
+    // The farmer 13 m behind, not 6: at 6 m he covers the turkey.
+    G.farmer.wx = (G.dist - 13) * PX_PER_M; G.farmer.mode = 'chase'; G.farmer.lane = 1; G.farmer.step = 0.4;
+    G.gap = 13;
     G.field.items = [
       place({ kind: 'fire', x: G.dist * PX_PER_M + 150, lane: 1, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 300, lane: 0, y: LANES[0] - 90, vy: 700, stuck: 0, landed: false, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 470, lane: 1, y: LANES[1], vy: 0, stuck: 0.6, landed: true, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 200, lane: 0, y: LANES[0] - 90, vy: 700, stuck: 0, landed: false, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 120, lane: 1, y: LANES[1], vy: 0, stuck: 0.6, landed: true, hit: false }),
       place({ kind: 'fence', x: G.dist * PX_PER_M + 640, lane: 2, hit: false }),
     ];
     G.field.pickups = [
@@ -74,11 +75,11 @@ export function applyShot(G, name) {
   // end: escaped at the forest gate. Score and pickups are inside what
   // a real run reaches (4,740, LEGENDARY at the 4,600 line), the HUD
   // is hidden, and the forest gate and the turkey sit left of the panel
-  // (turkey x=200, so the gate label clears the panel's left edge).
+  // (turkey x=120, so the gate label clears the panel's left edge).
   G.dist = 2200; G.stage = 2; G.score = 4740; G.corn = 14; G.feathers = 4; G.lives = 4; G.runTime = 132;
   G.mode = 'escaped';
   G.best = 4740; G.newBest = true;
-  t.x = 200;
+  t.x = 120;
   G.farmer.wx = G.dist * PX_PER_M - 118 * PX_PER_M; G.farmer.mode = 'patrol';
   G.gap = 118;
   G.field.covers = [place({ kind: 'bush', x: G.dist * PX_PER_M - 120, lane: 2 })];

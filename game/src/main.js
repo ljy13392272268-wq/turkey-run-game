@@ -40,7 +40,7 @@ export function createGame(seed) {
     seed, mode: 'title', shotName: null, seedFixed: false,
     time: 0, runTime: 0, dist: 0, score: 0, corn: 0, feathers: 0, lives: 4, bonus: 0,
     stage: 0, gap: 26, best: loadBest(), bestDist: loadBestDist(), shake: 0, lastHurt: null, newBest: false,
-    nextGate: 600, gateClean: false, hideExtends: 0,
+    nextGate: 600, gateClean: false, hideExtends: 0, slowT: 0, dyingT: 0, caughtFlash: 0,
     turkey: createTurkey(), farmer: createFarmer(),
     field: createField(seed), leafRng,
     leaves: [], floats: [], banner: null, ui: {},
@@ -62,6 +62,7 @@ export function resetRun(G) {
   G.dist = 0; G.score = 0; G.corn = 0; G.feathers = 0; G.lives = 4; G.bonus = 0;
   G.stage = 0; G.runTime = 0; G.gap = 26; G.shake = 0; G.banner = null; G.floats = [];
   G.lastHurt = null; G.newBest = false; G.nextGate = 600; G.gateClean = false; G.hideExtends = 0;
+  G.slowT = 0; G.dyingT = 0; G.caughtFlash = 0;
   G.turkey = createTurkey();
   G.farmer = createFarmer();
   G.field = createField(G.seed);
@@ -119,11 +120,16 @@ function update(G, dt, input) {
   sound.musicTick(G);
   const prevLane = G.turkey.lane;
   const prevDashT = G.turkey.dashT;
+  const prevHidden = G.turkey.hidden;
   const speed = updateTurkey(G, dt, input, sound);
   G.dist += (speed * dt) / PX_PER_M;
   G.shake = Math.max(0, G.shake - dt);
-  // A dash or a lane change during a guard disqualifies the clean pass.
-  if (G.farmer.mode === 'guard' && (G.turkey.lane !== prevLane || (G.turkey.dashT > 0 && prevDashT <= 0))) G.gateClean = false;
+  if (G.caughtFlash > 0) G.caughtFlash -= dt;
+  // A dash, a lane change, or hiding during a guard disqualifies the
+  // clean pass — hiding through the guard is waiting, not a clean pass.
+  if ((G.farmer.mode === 'guard' || G.farmer.mode === 'approach')
+    && (G.turkey.lane !== prevLane || (G.turkey.dashT > 0 && prevDashT <= 0)
+      || (G.turkey.hidden && !prevHidden))) G.gateClean = false;
   // Gate events: 40 m before each gate the farmer runs to the door and
   // stands guard for 3.0 s, visible the whole way in. The lane is fixed
   // when the guard starts, so switching lanes before the gate leaves
@@ -139,8 +145,9 @@ function update(G, dt, input) {
   if (newStage !== G.stage) {
     G.stage = newStage;
     // Clean pass: the gate is crossed after the guard gave up, without
-    // dashing or switching lanes while he stood there.
-    if ((newStage === 1 || newStage === 2) && G.gateClean && G.farmer.mode !== 'guard') {
+    // dashing, switching lanes or hiding while he stood there — and
+    // only once he is really standing guard, not still running in.
+    if ((newStage === 1 || newStage === 2) && G.gateClean && G.farmer.mode !== 'guard' && G.farmer.mode !== 'approach') {
       G.bonus += 200;
       G.floats.push({ x: G.turkey.x, y: LANES[G.turkey.lane] - 70, text: '+200 CLEAN PASS', color: '#f1c40f', life: 1.2 });
       setBanner(G, 'Clean pass! +200');
@@ -152,10 +159,12 @@ function update(G, dt, input) {
   // The farmer catches the turkey only when he is right behind it in the
   // same lane. Ahead of it, in another lane, or while the turkey dashes
   // through him, there is no catch — so DASH PAST and lane changes work.
+  // He also cannot catch while running in to a gate or wheeling back
+  // after one.
   const sameLane = G.farmer.lane === G.turkey.lane;
-  if (G.gap >= 0 && G.gap < 1.1 && sameLane && !G.turkey.hidden && G.turkey.invuln <= 0 && G.turkey.dashT <= 0) {
-    hurtTurkey(G, sound, 'farmer');
-    setBanner(G, 'Caught! One life lost!');
+  if (G.gap >= 0 && G.gap < 1.1 && sameLane && !G.turkey.hidden && G.turkey.invuln <= 0 && G.turkey.dashT <= 0
+    && G.farmer.mode !== 'exit' && G.farmer.mode !== 'approach') {
+    if (hurtTurkey(G, sound, 'farmer')) G.caughtFlash = 2.0;
   }
   for (const m of collideField(G, sound)) setBanner(G, m);
   // Score popups on pickups.
@@ -165,18 +174,24 @@ function update(G, dt, input) {
   if (G.banner) G.banner.t -= dt;
   for (const f of G.floats) { f.life -= dt; f.y -= 34 * dt; }
   G.floats = G.floats.filter((f) => f.life > 0);
-  // End conditions.
-  if (G.dist >= FINISH_M) {
+  // End conditions. The last life does not cut straight to the end
+  // panel: 0.5 s of slow motion first, so the catch reads — then the
+  // panel. Lives are checked before the finish, so a turkey caught
+  // a step from the forest does not escape instead.
+  if (G.lives <= 0) {
+    if (!G.dyingT) { G.dyingT = 0.5; G.slowT = 0.5; }
+    else if (G.dyingT < 0) {
+      G.mode = 'caught';
+      G.newBest = G.score > G.best;
+      if (G.newBest) { G.best = G.score; G.bestDist = G.dist; saveBest(G.best); saveBestDist(G.bestDist); }
+      sound.lose();
+    }
+  } else if (G.dist >= FINISH_M) {
     G.dist = FINISH_M;
     G.mode = 'escaped';
     G.newBest = G.score > G.best;
     if (G.newBest) { G.best = G.score; G.bestDist = G.dist; saveBest(G.best); saveBestDist(G.bestDist); }
     sound.win();
-  } else if (G.lives <= 0) {
-    G.mode = 'caught';
-    G.newBest = G.score > G.best;
-    if (G.newBest) { G.best = G.score; G.bestDist = G.dist; saveBest(G.best); saveBestDist(G.bestDist); }
-    sound.lose();
   }
 }
 
@@ -195,8 +210,11 @@ function render(G, ctx) {
   for (const it of G.field.items) drawItem(ctx, it, G.time, dispStage);
   G.farmer.sx = farmerScreenX(G);
   drawGateMark(ctx, G);
-  drawTurkey(ctx, G);
-  drawFarmer(ctx, G);
+  // Depth order: when the farmer is behind the turkey he is drawn
+  // first, so the turkey stays on top and a chase reads as a chase,
+  // not a hug. When he is ahead (guarding a gate) he stays on top.
+  if (G.gap >= 0) { drawFarmer(ctx, G); drawTurkey(ctx, G); }
+  else { drawTurkey(ctx, G); drawFarmer(ctx, G); }
   drawFloats(ctx, G.floats);
   ctx.restore();
   if (G.mode === 'title') { drawTitle(ctx, G); return; }
@@ -211,7 +229,12 @@ export function boot() {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(location.search);
-  const seed = parseInt(params.get('seed') || '1', 10) || 1;
+  // The title shows a fresh random COURSE on every load, so the random
+  // course is visible before the first run; ?seed= stays deterministic
+  // for tests and screenshots.
+  const seed = params.has('seed')
+    ? (parseInt(params.get('seed') || '1', 10) || 1)
+    : 1 + Math.floor(Math.random() * 99999);
   const shot = params.get('shot');
   const G = createGame(seed);
   G.seedFixed = params.has('seed');
@@ -242,6 +265,12 @@ export function boot() {
   function frame(now) {
     let dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    // Slow motion and the dying pause count in real seconds: after a
+    // hurt the world runs at 0.3x for 0.5 s; the dying timer reaching
+    // -1 is what flips the last life to the end panel.
+    if (G.slowT > 0) G.slowT = Math.max(0, G.slowT - dt);
+    if (G.dyingT > 0) { G.dyingT -= dt; if (G.dyingT <= 0) G.dyingT = -1; }
+    if (G.slowT > 0) dt *= 0.3;
     acc += dt;
     while (acc >= step) { update(G, step, G.input); acc -= step; }
     G.input.endFrame();
