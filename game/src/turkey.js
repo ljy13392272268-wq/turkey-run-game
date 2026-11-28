@@ -1,5 +1,6 @@
 // turkey.js — the player. Three lanes, pace control, jump, dash, hide.
-import { LANES, TURKEY_MIN_X, TURKEY_MAX_X, clamp } from './util.js';
+import { LANES, TURKEY_MIN_X, TURKEY_MAX_X, clamp, nearCover, PX_PER_M } from './util.js';
+import { onTurkeyHidden } from './farmer.js';
 
 export function createTurkey() {
   return {
@@ -20,7 +21,9 @@ export function updateTurkey(G, dt, input, sound) {
 
   // Lane changes. Down only changes lane now: hiding is S alone, so
   // pressing down by a bush no longer sucks the turkey into hiding.
-  if (input.pressed('ArrowUp', 'w')) { t.lane = Math.max(0, t.lane - 1); sound.click(); }
+  // Movement is arrow keys only — WASD was half-mapped (W up, S hide,
+  // A/D pace, no down), so the stray W/A/D bindings are gone.
+  if (input.pressed('ArrowUp')) { t.lane = Math.max(0, t.lane - 1); sound.click(); }
   if (input.pressed('ArrowDown')) { t.lane = Math.min(2, t.lane + 1); sound.click(); }
   if (input.pressed('s')) {
     const cover = nearCover(G);
@@ -40,19 +43,30 @@ export function updateTurkey(G, dt, input, sound) {
     t.dashT = 0.35; t.dashCd = 2.2; sound.dash();
   }
   t.dashT = Math.max(0, t.dashT - dt);
-  // Hide countdown.
+  // Hide countdown. If the farmer is right behind when the hide runs
+  // out, it auto-extends 0.5 s (up to four times, until he walks past)
+  // instead of handing the turkey to him; emerging always gives a
+  // 0.6 s grace window.
   if (t.hidden) {
     t.hideT -= dt;
-    if (t.hideT <= 0 || input.pressed('ArrowLeft', 'ArrowRight', 'a', 'd', ' ')) endHide(G);
+    if (t.hideT <= 0) {
+      const gap = (G.dist * PX_PER_M - G.farmer.wx) / PX_PER_M;
+      if (gap >= 0 && gap < 5 && G.hideExtends < 4) {
+        t.hideT = 0.5; G.hideExtends += 1;
+      } else {
+        endHide(G);
+        if (gap > 15 || G.farmer.mode === 'patrol') G.banner = { text: 'He walked past — run!', t: 1.6 };
+      }
+    } else if (input.pressed('ArrowLeft', 'ArrowRight', ' ')) endHide(G);
   }
   // Pace keys move the turkey's screen x and change scroll speed.
-  const wantX = input.down('ArrowLeft', 'a') ? 200 : input.down('ArrowRight', 'd') ? 500 : 320;
+  const wantX = input.down('ArrowLeft') ? 200 : input.down('ArrowRight') ? 500 : 320;
   t.x += clamp(wantX - t.x, -340 * dt, 340 * dt);
   t.x = clamp(t.x, TURKEY_MIN_X, TURKEY_MAX_X);
 
   let speed = 205;
-  if (input.down('ArrowLeft', 'a')) speed = 140;
-  if (input.down('ArrowRight', 'd')) speed = 275;
+  if (input.down('ArrowLeft')) speed = 140;
+  if (input.down('ArrowRight')) speed = 275;
   if (t.dashT > 0) speed *= 1.9;
   if (t.boostT > 0) speed *= 1.35;
   if (t.slowT > 0) speed *= 0.55;
@@ -64,24 +78,19 @@ export function updateTurkey(G, dt, input, sound) {
   return speed;
 }
 
-export function nearCover(G) {
-  const t = G.turkey;
-  for (const c of G.field.covers) {
-    if (c.lane === t.lane && Math.abs(c.sx - t.x) < 85) return c;
-  }
-  return null;
-}
-
 function startHide(G, sound) {
   const t = G.turkey;
   t.hidden = true; t.hideT = 4.2;
-  G.farmer.lastSeen = G.dist * 12;
-  G.farmer.mode = 'search'; G.farmer.searchT = 2.6;
+  G.hideExtends = 0;
+  onTurkeyHidden(G);
   sound.hide();
 }
 
 function endHide(G) {
   G.turkey.hidden = false; G.turkey.hideT = 0;
+  // A short grace window on emerging, so stepping out of cover is
+  // never an instant catch.
+  G.turkey.invuln = Math.max(G.turkey.invuln, 0.6);
 }
 
 export function hurtTurkey(G, sound, cause) {

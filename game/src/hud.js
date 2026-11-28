@@ -1,8 +1,7 @@
 // hud.js — the HUD, the title / pause / end screens, and the banners.
 // Button rects are stored on G.ui each frame for click handling.
-import { VIEW_W, VIEW_H, LANES, FINISH_M, fmt } from './util.js';
+import { VIEW_W, VIEW_H, LANES, FINISH_M, fmt, nearCover } from './util.js';
 import { inRect } from './input.js';
-import { nearCover } from './turkey.js';
 
 function panel(ctx, x, y, w, h) {
   // Solid, so no cloud or gate label shows through the menu.
@@ -39,12 +38,18 @@ export function drawHud(ctx, G) {
   ctx.fillRect(430, 18, 420, 34);
   ctx.fillStyle = '#f1c40f';
   ctx.fillRect(434, 22, 412 * prog, 26);
+  // A gold tick for the best run's distance, so every run has a target.
+  if (G.bestDist > 0) {
+    const bx = 434 + 412 * Math.min(1, G.bestDist / FINISH_M);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(bx - 2, 18, 4, 34);
+  }
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 19px Georgia'; ctx.textAlign = 'center';
   outlineText(ctx, stageNames[dispStage] + '  ·  ' + Math.round(prog * 100) + '%', 640, 41);
   ctx.textAlign = 'left';
   // Lives, dash, corn, top right.
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     ctx.fillStyle = i < G.lives ? '#e74c3c' : 'rgba(255,255,255,0.3)';
     const hx = 1090 + i * 34, hy = 34;
     ctx.beginPath();
@@ -59,9 +64,10 @@ export function drawHud(ctx, G) {
   ctx.fillText('🌽 ' + G.corn + '   ✦ ' + G.feathers, 1086, 88);
   // Farmer badge, its own line, in cream — and it tells the truth:
   // AHEAD when he is in front, BEHIND when he is behind, never a clamped 0.
+  // On guard it shows the countdown, so the 3.0 s is visible, not hidden.
   const gap = G.gap;
   let badge = '', col = '#f7c98a';
-  if (G.farmer.mode === 'corner') { badge = 'BLOCKED! DASH PAST!'; col = '#e74c3c'; }
+  if (G.farmer.mode === 'guard') { badge = 'BLOCKED! ' + G.farmer.guardT.toFixed(1) + 's — DASH OR SWITCH!'; col = '#e74c3c'; }
   else if (G.farmer.mode === 'chase' && gap >= 0 && gap < 30) { badge = 'CHASE! ' + Math.round(gap) + ' m BEHIND'; col = '#e74c3c'; }
   else if (G.farmer.mode === 'search') { badge = 'FARMER IS SEARCHING…'; col = '#f39c12'; }
   else if (gap < 0) { badge = 'FARMER ' + Math.round(-gap) + ' m AHEAD'; col = '#f7c98a'; }
@@ -89,11 +95,12 @@ export function drawHud(ctx, G) {
   ctx.textAlign = 'left';
 }
 
-function drawMuteBtn(ctx, G) {
-  G.ui.muteBtn = { x: 1240, y: 100, w: 30, h: 30 };
-  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(1240, 100, 30, 30);
+function drawMuteBtn(ctx, G, mx, my) {
+  const x = mx === undefined ? 1240 : mx, y = my === undefined ? 100 : my;
+  G.ui.muteBtn = { x, y, w: 30, h: 30 };
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x, y, 30, 30);
   ctx.fillStyle = '#fff'; ctx.font = '18px Georgia'; ctx.textAlign = 'center';
-  ctx.fillText(G.sound.muted ? '✕' : '♪', 1255, 121);
+  ctx.fillText(G.sound.muted ? '✕' : '♪', x + 15, y + 21);
   ctx.textAlign = 'left';
 }
 
@@ -120,6 +127,10 @@ export function drawTitle(ctx, G) {
   ctx.fillText('TURKEY RUN', 640, 190);
   ctx.fillStyle = '#fff'; ctx.font = '28px Georgia';
   ctx.fillText('Thanksgiving Escape', 640, 232);
+  // The course number is a feature, not a debug line: every run is a
+  // new random course, and the best score carries across courses.
+  ctx.fillStyle = '#f7c98a'; ctx.font = '16px Georgia';
+  ctx.fillText('COURSE ' + G.seed, 640, 258);
   ctx.font = '19px Georgia';
   ctx.fillText('The farmer wants roast turkey for Thanksgiving.', 640, 282);
   ctx.fillText('Run 2,200 m through the farmyard, the barn and', 640, 310);
@@ -137,14 +148,11 @@ export function drawTitle(ctx, G) {
   ctx.textAlign = 'left';
   if (G.best > 0) {
     ctx.fillStyle = '#f7c98a'; ctx.font = '18px Georgia'; ctx.textAlign = 'center';
-    ctx.fillText('Best score: ' + fmt(G.best) + '  ·  Seed ' + G.seed, 640, 584);
-    ctx.textAlign = 'left';
-  } else {
-    ctx.fillStyle = '#f7c98a'; ctx.font = '18px Georgia'; ctx.textAlign = 'center';
-    ctx.fillText('Seed ' + G.seed, 640, 584);
+    ctx.fillText('Best score: ' + fmt(G.best), 640, 584);
     ctx.textAlign = 'left';
   }
-  drawMuteBtn(ctx, G);
+  // The mute button sits inside the panel, not alone in the corner.
+  drawMuteBtn(ctx, G, 930, 125);
 }
 
 export function drawPause(ctx, G) {
@@ -165,20 +173,24 @@ export function drawPause(ctx, G) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px Georgia';
   ctx.fillText('QUIT TO TITLE', 640, 497);
   ctx.font = '16px Georgia';
-  ctx.fillText('P resume · R restart · M title', 640, 534);
+  ctx.fillText('P resume · R restart · Q title · M mute', 640, 534);
   ctx.textAlign = 'left';
   drawMuteBtn(ctx, G);
 }
 
 function rankFor(score) {
-  if (score >= 5000) return 'LEGENDARY ESCAPE';
-  if (score >= 4000) return 'MASTER RUNNER';
-  if (score >= 2500) return 'CLEVER BIRD';
+  // Reachable lines: the best real run is around 4,600, so LEGENDARY
+  // sits at 4,600, not at an unreachable 5,000.
+  if (score >= 4600) return 'LEGENDARY ESCAPE';
+  if (score >= 4300) return 'MASTER RUNNER';
+  if (score >= 3800) return 'CLEVER BIRD';
   return 'LUCKY BIRD';
 }
 
 export function drawEnd(ctx, G) {
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  // A light dim (0.4), so the forest gate and the turkey stay visible
+  // at the panel's left instead of vanishing into black.
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   panel(ctx, 340, 150, 600, 470);
   const won = G.mode === 'escaped';
   ctx.fillStyle = won ? '#f1c40f' : '#e74c3c';
@@ -204,7 +216,7 @@ export function drawEnd(ctx, G) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Georgia';
   ctx.fillText('↻  RUN AGAIN', 640, 536);
   ctx.fillStyle = '#fff'; ctx.font = '18px Georgia';
-  ctx.fillText('R — run again · M — back to title', 640, 596);
+  ctx.fillText('R — run again · Q — back to title · M — mute', 640, 596);
   ctx.textAlign = 'left';
   drawMuteBtn(ctx, G);
 }

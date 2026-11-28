@@ -1,9 +1,9 @@
-// farmer.js — the hunter. Patrol, chase, search, corner, stunned.
+// farmer.js — the hunter. Patrol, chase, search, guard, stunned.
 // Positions are world pixels; the turkey's world x is G.dist * PX_PER_M.
 import { PX_PER_M, STAGES } from './util.js';
 
 export function createFarmer() {
-  return { wx: -360, mode: 'patrol', lane: 1, laneT: 0, lastSeen: 0, searchT: 0, stunT: 0, cornerT: 0, step: 0 };
+  return { wx: -360, mode: 'patrol', lane: 1, laneT: 0, lastSeen: 0, searchT: 0, stunT: 0, guardT: 0, step: 0 };
 }
 
 export function updateFarmer(G, dt, sound) {
@@ -12,7 +12,6 @@ export function updateFarmer(G, dt, sound) {
   const gap = (turkeyWx - f.wx) / PX_PER_M;
   f.step += dt;
   if (f.stunT > 0) { f.stunT -= dt; return gap; }
-  const stage = Math.min(2, Math.floor(G.dist / 700));
   if (f.mode === 'patrol') {
     // Hurrying to find the turkey; once close, the chase starts.
     // Before the first gate he jogs slower than the turkey's cruise,
@@ -22,11 +21,13 @@ export function updateFarmer(G, dt, sound) {
     f.lane = 1;
     if (gap < 26 && !G.turkey.hidden) { f.mode = 'chase'; f.laneT = 0; sound.alarm(); }
   } else if (f.mode === 'chase') {
-    // A little faster than the turkey's base pace, slower than a full sprint,
-    // and quicker in later stages. A long gap makes him run harder, up to a cap.
-    let spM = 18 + stage * 0.8;
-    if (gap > 40) spM += (gap - 40) * 0.12;
-    spM = Math.min(spM, 21);
+    // As fast as a full sprint (23 m/s), so at full sprint the gap holds
+    // steady and any slowdown — water, a fence, hesitating — lets him
+    // close in. If the gap somehow grows past 30 m he runs harder, up
+    // to a cap, so the chase never dies off-screen.
+    let spM = 23;
+    if (gap > 30) spM += Math.min(10, (gap - 30) * 0.2);
+    spM = Math.min(spM, 33);
     f.wx += spM * PX_PER_M * dt;
     // He runs in a lane and drifts toward the turkey's lane, so changing
     // lanes buys time but he follows after about a second.
@@ -46,13 +47,14 @@ export function updateFarmer(G, dt, sound) {
       f.searchT -= dt;
       if (f.searchT <= 0) f.mode = G.turkey.hidden ? 'patrol' : 'chase';
     }
-  } else if (f.mode === 'corner') {
-    // A gate event, with a start and an end: he stands in the turkey's lane
-    // 25 m ahead, the clock runs on real time, and after 3.0 s he drops
-    // back behind the turkey and the chase resumes. Dashing through him
-    // or switching lanes gets past; standing in his lane does not.
-    f.cornerT -= dt;
-    if (f.cornerT <= 0) {
+  } else if (f.mode === 'guard') {
+    // A gate event, with a start and an end: he stands at the gate in
+    // the turkey's lane, the clock runs on real time, and after 3.0 s
+    // he drops back behind the turkey and the chase resumes. Dashing
+    // through him or switching lanes gets past; waiting him out (slow
+    // down so the 3.0 s expires before reaching him) passes clean.
+    f.guardT -= dt;
+    if (f.guardT <= 0) {
       f.wx = turkeyWx - 30 * PX_PER_M;
       f.mode = 'chase'; f.laneT = 0;
     }
@@ -60,15 +62,24 @@ export function updateFarmer(G, dt, sound) {
   return (turkeyWx - f.wx) / PX_PER_M;
 }
 
-export function sendFarmerToGate(G) {
+// The turkey hid: the farmer walks to where he last saw it and searches.
+// Called from the player's hide logic; the farmer owns this transition.
+export function onTurkeyHidden(G) {
   const f = G.farmer;
-  const turkeyWx = G.dist * PX_PER_M;
-  f.mode = 'corner';
+  f.lastSeen = G.dist * PX_PER_M;
+  f.mode = 'search'; f.searchT = 2.6;
+}
+
+// A gate event: he runs to the gate and stands in the turkey's lane,
+// visible from 40 m out so the player has ~1.7 s to read it. The lane
+// is fixed when the guard starts — switching lanes before the gate
+// leaves it open.
+export function sendFarmerToGate(G, gateM) {
+  const f = G.farmer;
+  f.mode = 'guard';
   f.lane = G.turkey.lane;
-  // 12 m ahead: one well-timed dash covers it, and the other two lanes
-  // are open, so the gate is a choice, not a wall.
-  f.wx = turkeyWx + 12 * PX_PER_M;
-  f.cornerT = 3.0;
+  f.wx = gateM * PX_PER_M;
+  f.guardT = 3.0;
 }
 
 export function farmerScreenX(G) {

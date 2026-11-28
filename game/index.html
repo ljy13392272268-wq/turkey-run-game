@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Turkey Run — Thanksgiving Escape</title>
 <style>
   html, body { margin: 0; padding: 0; background: #2a1a0e; overflow: hidden; }
-  #wrap { width: 1280px; max-width: 100vw; margin: 0 auto; }
+  /* The canvas keeps its 1280x800 aspect but never grows taller than
+     the viewport, so on a 1366x768 laptop the third lane and the
+     RUN AGAIN button stay on screen. */
+  #wrap { width: min(1280px, 100vw, calc((100vh - 32px) * 1.6)); margin: 0 auto; }
   canvas { display: block; width: 100%; height: auto; background: #f7c98a; }
-  #status { color: #f7c98a; font: 14px Georgia, serif; margin: 8px; }
+  /* The status line is for screen readers only (aria-live) — it used
+     to sit under the canvas as a visible debug line. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>

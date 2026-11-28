@@ -10,9 +10,15 @@ export function drawTurkey(ctx, G) {
   const t = G.turkey;
   const y = LANES[t.lane] - t.yOff;
   const x = t.x;
+  // On the title screen the turkey is the hero: 1.55x, so the cover's
+  // protagonist reads at a glance instead of a small bird at the edge.
+  const hero = G.mode === 'title' ? 1.55 : 1;
+  ctx.save();
+  if (hero !== 1) { ctx.translate(x, y); ctx.scale(hero, hero); ctx.translate(-x, -y); }
   if (t.hidden) {
     // Crouched in cover: only the eyes peek out. In the kitchen the cover
-    // is a cabinet door, so the eyes peek over its top edge instead.
+    // is a cabinet door, so the eyes peek over its top edge instead; in
+    // the forest it is a fallen log.
     if (G.stage === 2) {
       ctx.fillStyle = '#6d4525';
       ctx.fillRect(x - 46, LANES[t.lane] - 6, 92, 30);
@@ -20,6 +26,19 @@ export function drawTurkey(ctx, G) {
       ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 12, 7, 0, 7); ctx.fill();
       ctx.fillStyle = '#222';
       ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 12, 3.5, 0, 7); ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if (G.stage === 3 || G.dist >= 2100) {
+      ctx.fillStyle = '#5a3a20';
+      ctx.fillRect(x - 46, LANES[t.lane] - 2, 92, 26);
+      ctx.fillStyle = '#8a5a30';
+      ctx.fillRect(x - 46, LANES[t.lane] - 2, 92, 8);
+      ctx.fillStyle = '#f7e8c8';
+      ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 8, 7, 0, 7); ctx.fill();
+      ctx.fillStyle = '#222';
+      ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 8, 3.5, 0, 7); ctx.fill();
+      ctx.restore();
       return;
     }
     ctx.fillStyle = '#d9a441';
@@ -28,10 +47,19 @@ export function drawTurkey(ctx, G) {
     ctx.beginPath(); ctx.arc(x + 18, LANES[t.lane] - 22, 6, 0, 7); ctx.fill();
     ctx.fillStyle = '#222';
     ctx.beginPath(); ctx.arc(x + 20, LANES[t.lane] - 22, 3, 0, 7); ctx.fill();
+    ctx.restore();
     return;
   }
   const blink = t.invuln > 0 && Math.floor(G.time * 14) % 2 === 0;
   if (blink) ctx.globalAlpha = 0.35;
+  // Dash afterimages: two fading ghosts behind the bird, so the 0.35 s
+  // burst reads as speed instead of a single noise.
+  if (t.dashT > 0) {
+    ctx.fillStyle = 'rgba(122,74,34,0.28)';
+    ctx.beginPath(); ctx.ellipse(x - 26, y, 30, 22, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(122,74,34,0.14)';
+    ctx.beginPath(); ctx.ellipse(x - 52, y, 24, 18, 0, 0, 7); ctx.fill();
+  }
   shadow(ctx, x, LANES[t.lane] + 30, 40);
   const legSwing = Math.sin(t.runPhase) * (t.onGround ? 14 : 6);
   // Airborne: tuck the legs up; on the ground they reach the lane.
@@ -68,6 +96,7 @@ export function drawTurkey(ctx, G) {
   ctx.fillStyle = '#222';
   ctx.beginPath(); ctx.arc(x + 34, y - 41, 3, 0, 7); ctx.fill();
   ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 export function drawFarmer(ctx, G) {
@@ -76,7 +105,11 @@ export function drawFarmer(ctx, G) {
   if (x === undefined || x < -120 || x > 1400) return;
   // He runs in a lane now, and drifts toward the turkey's lane in a chase.
   const y = LANES[f.lane] + 6;
-  const chase = f.mode === 'chase' || f.mode === 'corner';
+  const chase = f.mode === 'chase' || f.mode === 'guard';
+  const guard = f.mode === 'guard';
+  const hero = G.mode === 'title' ? 1.55 : 1;
+  ctx.save();
+  if (hero !== 1) { ctx.translate(x, y); ctx.scale(hero, hero); ctx.translate(-x, -y); }
   shadow(ctx, x, y + 34, 44);
   const sw = Math.sin(f.step * 9) * (chase ? 16 : 8);
   // Legs.
@@ -90,13 +123,23 @@ export function drawFarmer(ctx, G) {
   ctx.fillRect(x - 20, y - 18, 40, 34);
   ctx.fillStyle = '#2e5fa3';
   ctx.fillRect(x - 18, y - 44, 8, 30); ctx.fillRect(x + 10, y - 44, 8, 30);
-  // Arm + cleaver when chasing.
+  // Arms. On guard he stands blocking the door with both arms raised
+  // and the cleaver up high — the visual answer to "why can't I jump
+  // over him": he is a wall, not a hurdle.
   ctx.strokeStyle = '#a93226'; ctx.lineWidth = 9;
-  ctx.beginPath(); ctx.moveTo(x + 18, y - 34); ctx.lineTo(x + 40, y - 14); ctx.stroke();
-  if (chase) {
+  if (guard) {
+    ctx.beginPath(); ctx.moveTo(x - 16, y - 34); ctx.lineTo(x - 30, y - 72); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 16, y - 34); ctx.lineTo(x + 30, y - 72); ctx.stroke();
     ctx.fillStyle = '#c0c8d0';
-    ctx.beginPath(); ctx.moveTo(x + 40, y - 14); ctx.lineTo(x + 62, y - 30); ctx.lineTo(x + 66, y - 18); ctx.lineTo(x + 46, y - 4); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 36, y - 12, 12, 7);
+    ctx.beginPath(); ctx.moveTo(x + 26, y - 96); ctx.lineTo(x + 48, y - 112); ctx.lineTo(x + 52, y - 100); ctx.lineTo(x + 32, y - 84); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 24, y - 76, 12, 7);
+  } else {
+    ctx.beginPath(); ctx.moveTo(x + 18, y - 34); ctx.lineTo(x + 40, y - 14); ctx.stroke();
+    if (chase) {
+      ctx.fillStyle = '#c0c8d0';
+      ctx.beginPath(); ctx.moveTo(x + 40, y - 14); ctx.lineTo(x + 62, y - 30); ctx.lineTo(x + 66, y - 18); ctx.lineTo(x + 46, y - 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 36, y - 12, 12, 7);
+    }
   }
   // Head, beard, straw hat.
   ctx.fillStyle = '#e8b88a';
@@ -110,11 +153,36 @@ export function drawFarmer(ctx, G) {
   ctx.fillStyle = '#222';
   ctx.beginPath(); ctx.arc(x + 5, y - 54, 2.5, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(x + 11, y - 54, 2.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// The blocked lane at a gate: a red zone on the ground under the
+// farmer, so the player sees which lane is closed before reaching it.
+export function drawGateMark(ctx, G) {
+  const f = G.farmer;
+  if (f.mode !== 'guard' || f.sx === undefined) return;
+  const y = LANES[f.lane];
+  ctx.fillStyle = 'rgba(231,76,60,0.28)';
+  ctx.fillRect(f.sx - 70, y - 34, 140, 68);
+  ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(f.sx - 34, y - 22); ctx.lineTo(f.sx + 34, y + 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(f.sx + 34, y - 22); ctx.lineTo(f.sx - 34, y + 22); ctx.stroke();
 }
 
 export function drawItem(ctx, it, time, stage) {
   const y = LANES[it.lane];
   if (it.kind === 'fence') {
+    if (stage === 3) {
+      // In the forest a fence is a fallen log across the lane.
+      ctx.fillStyle = '#5a3a20';
+      ctx.fillRect(it.sx - 44, y - 18, 88, 30);
+      ctx.fillStyle = '#8a5a30';
+      ctx.fillRect(it.sx - 44, y - 18, 88, 10);
+      ctx.fillStyle = '#3a2412';
+      ctx.beginPath(); ctx.arc(it.sx - 44, y - 3, 15, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(it.sx + 44, y - 3, 15, 0, 7); ctx.fill();
+      return;
+    }
     if (stage === 2) {
       // In the kitchen a fence is an oven door: steel, a glowing round
       // window and a handle bar.
@@ -139,6 +207,19 @@ export function drawItem(ctx, it, time, stage) {
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.beginPath(); ctx.ellipse(it.sx - 12, y + 5, 18, 4, 0, 0, 7); ctx.fill();
   } else if (it.kind === 'fire') {
+    if (stage === 3) {
+      // In the forest the oven is a campfire: a ring of stones, flames.
+      ctx.fillStyle = '#6b6b6b';
+      ctx.beginPath(); ctx.arc(it.sx - 26, y + 2, 8, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(it.sx + 26, y + 2, 8, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(it.sx, y + 8, 8, 0, 7); ctx.fill();
+      const flick = Math.sin(time * 11 + it.x) * 4;
+      ctx.fillStyle = '#e67e22';
+      ctx.beginPath(); ctx.moveTo(it.sx - 24, y + 4); ctx.quadraticCurveTo(it.sx - 10, y - 40 + flick, it.sx, y + 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f1c40f';
+      ctx.beginPath(); ctx.moveTo(it.sx - 12, y + 4); ctx.quadraticCurveTo(it.sx + 2, y - 26 + flick, it.sx + 14, y + 4); ctx.closePath(); ctx.fill();
+      return;
+    }
     // An oven with a glowing mouth, not a campfire on the floor.
     ctx.fillStyle = '#2c2f33';
     ctx.fillRect(it.sx - 42, y - 58, 84, 62);
@@ -194,6 +275,17 @@ export function drawPickup(ctx, p, time) {
 export function drawCover(ctx, c, stage) {
   const y = LANES[c.lane];
   if (c.kind === 'hay') {
+    if (stage === 3) {
+      // In the forest hay is a mossy fallen log.
+      ctx.fillStyle = '#5a3a20';
+      ctx.fillRect(c.sx - 52, y - 14, 104, 28);
+      ctx.fillStyle = '#2e7d32';
+      ctx.fillRect(c.sx - 52, y - 14, 104, 8);
+      ctx.fillStyle = '#3a2412';
+      ctx.beginPath(); ctx.arc(c.sx - 52, y, 14, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.sx + 52, y, 14, 0, 7); ctx.fill();
+      return;
+    }
     if (stage === 2) {
       // In the kitchen hay is a wooden cabinet with pots on top.
       ctx.fillStyle = '#6d4525';
@@ -218,6 +310,19 @@ export function drawCover(ctx, c, stage) {
       ctx.beginPath(); ctx.moveTo(c.sx + i * 18, y - 18); ctx.lineTo(c.sx + i * 18 + 6, y + 10); ctx.stroke();
     }
   } else {
+    if (stage === 3) {
+      // In the forest a bush is a tree stump with mushrooms.
+      ctx.fillStyle = '#5a3a20';
+      ctx.fillRect(c.sx - 26, y - 34, 52, 38);
+      ctx.fillStyle = '#8a5a30';
+      ctx.beginPath(); ctx.ellipse(c.sx, y - 34, 28, 8, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(c.sx, y - 34, 18, 5, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#c0392b';
+      ctx.beginPath(); ctx.arc(c.sx - 14, y - 44, 7, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.sx + 16, y - 40, 5, 0, 7); ctx.fill();
+      return;
+    }
     if (stage === 2) {
       // In the kitchen a bush is a potted herb plant.
       ctx.fillStyle = '#a85a32';

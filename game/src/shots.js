@@ -17,28 +17,33 @@ export function applyShot(G, name) {
   const t = G.turkey;
   t.lane = 1; t.x = 320; t.yOff = 0; t.vy = 0; t.onGround = true;
   t.hidden = false; t.invuln = 0; t.dashT = 0; t.dashCd = 0; t.boostT = 0; t.slowT = 0; t.runPhase = 3.1;
-  G.farmer.stunT = 0; G.farmer.searchT = 0; G.farmer.cornerT = 0;
+  G.farmer.stunT = 0; G.farmer.searchT = 0; G.farmer.guardT = 0;
   G.field.items = []; G.field.pickups = []; G.field.covers = [];
   const cam = () => G.dist * PX_PER_M - t.x;
   const place = (o) => { o.sx = o.x - cam(); return o; };
   if (name === 'title') {
     G.mode = 'title';
-    G.dist = 0; G.score = 0; G.corn = 0; G.feathers = 0; G.lives = 3; G.stage = 0;
-    // The turkey and the farmer pose in the bottom band (lane 2) under the
-    // title panel, with the oven glowing on the right.
-    t.lane = 2; t.x = 330; t.runPhase = 1.2;
-    G.farmer.wx = -160; G.farmer.mode = 'chase'; G.farmer.lane = 2; G.farmer.step = 0.4;
+    G.dist = 0; G.score = 0; G.corn = 0; G.feathers = 0; G.lives = 4; G.stage = 0;
+    // The title screen's key art pose, centre-bottom in lane 2: the
+    // turkey large under the panel, the farmer behind it with his
+    // cleaver, the oven glowing on the right. This is the pose the
+    // player sees on load too — the cover is the real first screen.
+    t.lane = 2; t.x = 560; t.runPhase = 1.2;
+    G.farmer.wx = -180; G.farmer.mode = 'chase'; G.farmer.lane = 2; G.farmer.step = 0.4;
     G.gap = 26;
     return;
   }
   if (name === 'play') {
-    G.dist = 312; G.stage = 0; G.score = 834; G.corn = 16; G.feathers = 1; G.lives = 3; G.runTime = 19;
-    t.yOff = 46; t.vy = -320; t.onGround = false; t.dashCd = 0.9;
-    G.farmer.wx = G.dist * PX_PER_M - 14 * PX_PER_M; G.farmer.mode = 'chase';
-    G.gap = 14;
+    // The 600 m gate moment: the farmer stands at the barn door, the
+    // HUD shows the countdown, the barn arch is right behind him.
+    // Score and pickups are inside what a real run reaches.
+    G.dist = 590; G.stage = 0; G.score = 1280; G.corn = 5; G.feathers = 1; G.lives = 4; G.runTime = 34;
+    t.yOff = 0; t.vy = 0; t.onGround = true; t.dashCd = 0.9;
+    G.farmer.wx = 600 * PX_PER_M; G.farmer.mode = 'guard'; G.farmer.lane = 1; G.farmer.guardT = 2.1; G.farmer.step = 0.4;
+    G.gap = -10;
     G.field.items = [
-      place({ kind: 'fence', x: G.dist * PX_PER_M + 130, lane: 1, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 330, lane: 2, y: LANES[2] - 150, vy: 500, stuck: 0, hit: false }),
+      place({ kind: 'fence', x: G.dist * PX_PER_M + 260, lane: 1, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 420, lane: 2, y: LANES[2] - 150, vy: 500, stuck: 0, landed: false, hit: false }),
       place({ kind: 'puddle', x: G.dist * PX_PER_M + 520, lane: 0, hit: false }),
     ];
     for (let i = 0; i < 3; i++) G.field.pickups.push(place({ kind: 'corn', x: G.dist * PX_PER_M + 220 + i * 55, lane: 0, got: false }));
@@ -46,17 +51,17 @@ export function applyShot(G, name) {
     return;
   }
   if (name === 'kitchen') {
-    // The kitchen shot now shows the hiding moment: the turkey tucked
-    // behind a cabinet with only its eyes out, the farmer searching,
-    // an oven fire ahead and a knife falling.
-    G.dist = 1782; G.stage = 2; G.score = 4004; G.corn = 34; G.feathers = 2; G.lives = 2; G.runTime = 96;
-    t.hidden = true; t.hideT = 3.0; t.dashCd = 1.6;
-    G.farmer.wx = G.dist * PX_PER_M - 9 * PX_PER_M; G.farmer.mode = 'search'; G.farmer.lane = 1;
-    G.gap = 9;
+    // The kitchen chase: the turkey running, a fire ahead, a knife
+    // falling, the farmer right behind with his cleaver raised.
+    // Score and pickups are inside what a real run reaches.
+    G.dist = 1782; G.stage = 2; G.score = 3764; G.corn = 10; G.feathers = 2; G.lives = 3; G.runTime = 96;
+    t.hidden = false; t.hideT = 0; t.dashCd = 1.6;
+    G.farmer.wx = (G.dist - 6) * PX_PER_M; G.farmer.mode = 'chase'; G.farmer.lane = 1; G.farmer.step = 0.4;
+    G.gap = 6;
     G.field.items = [
       place({ kind: 'fire', x: G.dist * PX_PER_M + 150, lane: 1, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 300, lane: 0, y: LANES[0] - 90, vy: 700, stuck: 0, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 470, lane: 1, y: LANES[1], vy: 0, stuck: 0.6, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 300, lane: 0, y: LANES[0] - 90, vy: 700, stuck: 0, landed: false, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 470, lane: 1, y: LANES[1], vy: 0, stuck: 0.6, landed: true, hit: false }),
       place({ kind: 'fence', x: G.dist * PX_PER_M + 640, lane: 2, hit: false }),
     ];
     G.field.pickups = [
@@ -66,11 +71,15 @@ export function applyShot(G, name) {
     G.field.covers = [place({ kind: 'hay', x: G.dist * PX_PER_M + 760, lane: 0 })];
     return;
   }
-  // end: escaped at the forest gate.
-  G.dist = 2200; G.stage = 2; G.score = 5170; G.corn = 57; G.feathers = 4; G.lives = 3; G.runTime = 132;
+  // end: escaped at the forest gate. Score and pickups are inside what
+  // a real run reaches (4,740, LEGENDARY at the 4,600 line), the HUD
+  // is hidden, and the forest gate and the turkey sit left of the panel
+  // (turkey x=200, so the gate label clears the panel's left edge).
+  G.dist = 2200; G.stage = 2; G.score = 4740; G.corn = 14; G.feathers = 4; G.lives = 4; G.runTime = 132;
   G.mode = 'escaped';
-  G.best = 5170; G.newBest = true;
+  G.best = 4740; G.newBest = true;
+  t.x = 200;
   G.farmer.wx = G.dist * PX_PER_M - 118 * PX_PER_M; G.farmer.mode = 'patrol';
   G.gap = 118;
-  G.field.covers = [place({ kind: 'bush', x: G.dist * PX_PER_M + 120, lane: 2 })];
+  G.field.covers = [place({ kind: 'bush', x: G.dist * PX_PER_M - 120, lane: 2 })];
 }

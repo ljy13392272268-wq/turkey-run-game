@@ -28,3 +28,14 @@ export function mulberry32(a) {
 export function chance(rng, p) { return rng() < p; }
 export function pickLane(rng) { return Math.floor(rng() * 3); }
 export function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+// A haystack or bush the turkey can hide in: same lane, within 85 px.
+// Lives here (not in turkey.js) so the HUD can ask without reaching
+// into the player's module.
+export function nearCover(G) {
+  const t = G.turkey;
+  for (const c of G.field.covers) {
+    if (c.lane === t.lane && Math.abs(c.sx - t.x) < 85) return c;
+  }
+  return null;
+}

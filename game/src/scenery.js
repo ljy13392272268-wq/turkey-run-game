@@ -99,7 +99,13 @@ export function drawBackground(ctx, G) {
   ctx.beginPath(); ctx.moveTo(0, 540);
   for (let x = 0; x <= VIEW_W; x += 80) ctx.lineTo(x, 500 + Math.sin((x + cam * 0.4) / 220) * 18);
   ctx.lineTo(VIEW_W, 560); ctx.lineTo(0, 560); ctx.closePath(); ctx.fill();
-  // Ground: three lane bands.
+  // Ground: one solid base from the first lane to the bottom of the
+  // canvas, then the three lane bands on top. The base used to stop at
+  // each band, leaving three unpainted strips (586–606, 674–694,
+  // 762–800) where the page's cream showed through as white bars — and
+  // where the title's oven glow survived into the game.
+  ctx.fillStyle = s.ground;
+  ctx.fillRect(0, LANES[0] - 34, VIEW_W, VIEW_H - (LANES[0] - 34));
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = s.band[i];
     ctx.fillRect(0, LANES[i] - 34, VIEW_W, 68);

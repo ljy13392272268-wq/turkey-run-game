@@ -59,14 +59,16 @@ export class Sound {
       this.step += 1;
       this.nextNote += 0.22;
     }
-    if ((G.farmer.mode === 'chase' || G.farmer.mode === 'corner') && G.gap >= 0 && G.gap < 15) {
+    if ((G.farmer.mode === 'chase' || G.farmer.mode === 'guard') && G.gap >= 0 && G.gap < 15) {
       if (this.nextBeat <= now) { this.tone(70, 0.12, 'sine', 0.14, 45); this.nextBeat = now + 0.6; }
     }
   }
   click() { this.tone(660, 0.06, 'square', 0.06); }
   jump() { this.tone(280, 0.16, 'sine', 0.1, 620); }
   land() { this.noise(0.08, 0.08, 500); }
-  dash() { this.noise(0.18, 0.1, 2400); }
+  // A dash reads as speed now: a longer wind whoosh plus a rising
+  // whistle, on top of the two fading ghost copies in the draw pass.
+  dash() { this.noise(0.3, 0.16, 3000); this.tone(300, 0.25, 'sine', 0.08, 900); }
   pickup() { this.tone(880, 0.09, 'sine', 0.1); this.tone(1320, 0.12, 'sine', 0.08); }
   feather() { this.tone(523, 0.1, 'triangle', 0.12); this.tone(784, 0.1, 'triangle', 0.12); this.tone(1046, 0.16, 'triangle', 0.1); }
   pie() { this.tone(392, 0.12, 'triangle', 0.11, 780); }
