@@ -62,7 +62,7 @@ export function applyShot(G, name) {
     G.field.items = [
       place({ kind: 'fire', x: G.dist * PX_PER_M + 150, lane: 1, hit: false }),
       place({ kind: 'knife', x: G.dist * PX_PER_M + 200, lane: 0, y: LANES[0] - 90, vy: 700, stuck: 0, landed: false, hit: false }),
-      place({ kind: 'knife', x: G.dist * PX_PER_M + 120, lane: 1, y: LANES[1], vy: 0, stuck: 0.6, landed: true, hit: false }),
+      place({ kind: 'knife', x: G.dist * PX_PER_M + 120, lane: 2, y: LANES[2], vy: 0, stuck: 0.6, landed: true, hit: false }),
       place({ kind: 'fence', x: G.dist * PX_PER_M + 640, lane: 2, hit: false }),
     ];
     G.field.pickups = [

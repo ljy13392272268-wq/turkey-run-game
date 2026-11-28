@@ -1,5 +1,5 @@
 // turkey.js — the player. Three lanes, pace control, jump, dash, hide.
-import { LANES, TURKEY_MIN_X, TURKEY_MAX_X, clamp, nearCover, PX_PER_M } from './util.js';
+import { TURKEY_MIN_X, TURKEY_MAX_X, clamp, nearCover, PX_PER_M } from './util.js';
 import { onTurkeyHidden } from './farmer.js';
 
 export function createTurkey() {
@@ -22,9 +22,12 @@ export function updateTurkey(G, dt, input, sound) {
   // Lane changes. Down only changes lane now: hiding is S alone, so
   // pressing down by a bush no longer sucks the turkey into hiding.
   // WASD works alongside the arrows: W is lane-up (S stays hide),
-  // A/D are the pace keys.
-  if (input.pressed('ArrowUp', 'w')) { t.lane = Math.max(0, t.lane - 1); sound.click(); }
-  if (input.pressed('ArrowDown')) { t.lane = Math.min(2, t.lane + 1); sound.click(); }
+  // A/D are the pace keys. A hidden turkey cannot change lanes: the
+  // eyes would drift out of the cover into the next lane. The keys
+  // are consumed once used, so a frame that runs two update steps
+  // cannot jump two lanes on one press.
+  if (input.pressed('ArrowUp', 'w') && !t.hidden) { t.lane = Math.max(0, t.lane - 1); sound.click(); input.consume('ArrowUp', 'w'); }
+  if (input.pressed('ArrowDown') && !t.hidden) { t.lane = Math.min(2, t.lane + 1); sound.click(); input.consume('ArrowDown'); }
   if (input.pressed('s')) {
     const cover = nearCover(G);
     if (cover && !t.hidden) startHide(G, sound);

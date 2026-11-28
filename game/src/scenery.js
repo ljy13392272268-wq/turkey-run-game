@@ -1,6 +1,6 @@
 // scenery.js — the three stages plus the forest gate. Sky, ground and the
 // big background props are all drawn here; the game pieces live in draw.js.
-import { VIEW_W, VIEW_H, LANES, PX_PER_M, FINISH_M } from './util.js';
+import { VIEW_W, VIEW_H, LANES, PX_PER_M } from './util.js';
 
 const SKY = [
   { top: '#e8823a', mid: '#f7c98a', ground: '#c98a4b', band: ['#b5773a', '#a96a33', '#9a5f2c'] },
@@ -78,8 +78,13 @@ export function drawBackground(ctx, G) {
   }
   if (stage === 2) {
     // Kitchen tiles and the menu board, moved down so it clears the HUD.
+    // The tiles scroll with the run (0.25x), like the barn beams — the
+    // menu board and the hanging pots stay fixed, so the shot's
+    // composition holds. One extra column each side covers the edges
+    // at any scroll offset.
+    const tileShift = (cam * 0.25) % 78;
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    for (let y = 0; y < 9; y++) for (let x = 0; x < 17; x++) ctx.fillRect(x * 78 + (y % 2 ? 39 : 0) - 39, y * 62, 74, 58);
+    for (let y = 0; y < 9; y++) for (let x = -1; x < 18; x++) ctx.fillRect(x * 78 + (y % 2 ? 39 : 0) - 39 - tileShift, y * 62, 74, 58);
     ctx.fillStyle = '#3a2412';
     ctx.fillRect(880, 200, 330, 150);
     ctx.fillStyle = '#f7e8c8';
@@ -140,14 +145,18 @@ export function drawBackground(ctx, G) {
   }
   if (stage === 2) {
     // Kitchen tile floor: vertical seams and alternating tints over
-    // the ground, so the kitchen floor is not the farm's dirt.
-    for (let x = 0; x < VIEW_W; x += 80) {
+    // the ground, so the kitchen floor is not the farm's dirt. The
+    // floor scrolls at 0.5x — a fixed floor reads as a treadmill
+    // while everything else moves. Extra columns cover the edges.
+    const fShift = (cam * 0.5) % 80;
+    const tShift = (cam * 0.5) % 160;
+    for (let x = -80; x < VIEW_W + 80; x += 80) {
       ctx.fillStyle = 'rgba(0,0,0,0.14)';
-      ctx.fillRect(x, LANES[0] - 34, 3, VIEW_H - (LANES[0] - 34));
+      ctx.fillRect(x - fShift, LANES[0] - 34, 3, VIEW_H - (LANES[0] - 34));
     }
-    for (let x = 0; x < VIEW_W; x += 160) {
+    for (let x = -160; x < VIEW_W + 160; x += 160) {
       ctx.fillStyle = 'rgba(255,255,255,0.05)';
-      ctx.fillRect(x, LANES[0] - 34, 80, VIEW_H - (LANES[0] - 34));
+      ctx.fillRect(x - tShift, LANES[0] - 34, 80, VIEW_H - (LANES[0] - 34));
     }
   }
   // Stage gate arches at 600m, 1400m, 2200m.

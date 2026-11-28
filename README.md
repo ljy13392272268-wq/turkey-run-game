@@ -11,7 +11,10 @@ R to restart, Q back to title.
 
 Story: Thanksgiving is coming. Run, turkey, run!
 
-Screenshots: the cover is a mid-chase run with the HUD; then the title
+Slow down and let the guard leave before crossing a gate — no dash, no
+lane change, no hiding — for +200 CLEAN PASS.
+
+Screenshots: the cover is a barn-gate standoff with the HUD; then the title
 screen, the kitchen chase, and the escape. Run it with `node main.ts`
 (builds the dossier) or `node serve.ts` and open http://localhost:8765.
 

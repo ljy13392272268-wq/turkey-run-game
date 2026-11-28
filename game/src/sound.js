@@ -51,6 +51,10 @@ export class Sound {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
     if (this.nextNote === undefined) { this.nextNote = now + 0.1; this.step = 0; this.nextBeat = now + 0.1; }
+    // If the scheduler fell far behind (paused, muted, or the tab was
+    // in the background), jump to the current beat instead of playing
+    // the whole backlog at once as one loud chirp.
+    if (now - this.nextNote > 0.5) { this.nextNote = now + 0.1; this.nextBeat = now + 0.1; }
     const notes = [523, 659, 784, 659, 587, 784, 880, 784, 659, 587, 523, 587, 659, 523, 0, 0];
     while (this.nextNote <= now + 0.05) {
       const n = notes[this.step % notes.length];
@@ -77,7 +81,6 @@ export class Sound {
     [520, 430, 380, 300].forEach((f, i) => setTimeout(() => this.tone(f, 0.07, 'square', 0.07), i * 70));
   }
   alarm() { this.tone(196, 0.28, 'sawtooth', 0.1, 392); }
-  sting() { this.tone(156, 0.2, 'sawtooth', 0.09, 110); }
   hit() { this.noise(0.2, 0.16, 900); this.tone(140, 0.22, 'sawtooth', 0.12, 70); }
   knife() { this.tone(1800, 0.12, 'sine', 0.05, 300); }
   splash() { this.noise(0.25, 0.1, 700); }

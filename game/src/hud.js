@@ -144,7 +144,7 @@ export function drawTitle(ctx, G) {
   ctx.fillStyle = '#fff'; ctx.font = '20px Georgia';
   ctx.fillText('Thanksgiving is coming. Run, turkey, run!', 640, 310);
   ctx.font = 'bold 19px Georgia'; ctx.fillStyle = '#f1c40f';
-  ctx.fillText('↑↓/W lanes · A/D pace · SPACE jump · SHIFT dash (hold 0.3 s)', 640, 390);
+  ctx.fillText('↑↓/W lanes · A/D pace · SPACE jump · SHIFT dash', 640, 390);
   ctx.fillText('S by a haystack or bush: HIDE', 640, 418);
   ctx.fillStyle = '#fff'; ctx.font = '18px Georgia';
   ctx.fillText('P pause · M mute · R restart', 640, 448);
@@ -224,7 +224,7 @@ export function drawEnd(ctx, G) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Georgia';
   ctx.fillText('↻  RUN AGAIN', 640, 536);
   ctx.fillStyle = '#fff'; ctx.font = '18px Georgia';
-  ctx.fillText('R — run again · Q — back to title · M — mute', 640, 596);
+  ctx.fillText('SPACE / R — run again · Q — back to title · M — mute', 640, 596);
   ctx.textAlign = 'left';
   drawMuteBtn(ctx, G);
 }

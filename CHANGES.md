@@ -42,6 +42,35 @@
 - Being caught flashes CAUGHT! in the middle of the screen for 2.0 s
   with 0.5 s of slow motion.
 
+## Round 4 changes
+
+- The title is always the farm sunset: quitting from the kitchen or the
+  forest resets the world (distance, stage, field, floats) instead of
+  leaving the old background and props under the panel.
+- Music no longer bursts after a pause or mute: the scheduler jumps to
+  the current beat when it has fallen more than 0.5 s behind.
+- A hidden turkey cannot change lanes — the eyes used to drift out of
+  the cover into the next lane.
+- The kitchen scrolls now: wall tiles at 0.25x, floor seams and tints
+  at 0.5x. The menu board and hanging pots stay fixed.
+- The guard's cleaver meets his hand: the blade's lowest point is now
+  y-76, the handle's top edge, closing the 8 px gap.
+- The +200 clean pass is reachable: the gate triggers 60 m out, so
+  slow-walking (5.14 s) outlasts the guard (4.375 s) while full speed
+  (2.62 s) does not. Slow down, no dash, no lane change, no hiding.
+  The guard's exit grants 1.5 s of grace, or the chase would resume
+  2 m behind a slow turkey and catch it before the gate.
+- The end screen restarts on Space as well as R; the title key card
+  reads "SHIFT dash" (a dash is a 0.35 s press, not a hold).
+- Dead code removed: four unused imports and two unused functions
+  (lerp, sting).
+- main.ts clears the old game/ and screenshots/ from the output dir
+  before copying, so a stale shot can never push the count over 4.
+- The forest hide draws a fallen log, not a kitchen cabinet (the
+  distance check comes first). A farmer who jumps to a gate from on
+  screen leaves a 0.2 s dust puff where he stood.
+- Screenshots: the kitchen's stuck knife moved to lane 2, off the oven.
+
 ## Files
 
 - main.ts — copies game/ + screenshots/ to the output dir, writes dossier.json.

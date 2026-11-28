@@ -3,10 +3,10 @@ import { VIEW_W, VIEW_H, LANES, PX_PER_M, FINISH_M, stageAt, mulberry32 } from '
 import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { createTurkey, updateTurkey, hurtTurkey } from './turkey.js';
-import { createFarmer, updateFarmer, sendFarmerToGate, farmerScreenX, onTurkeyHidden } from './farmer.js';
+import { createFarmer, updateFarmer, sendFarmerToGate, farmerScreenX } from './farmer.js';
 import { createField, seedField, updateField, collideField } from './hazards.js';
 import { drawBackground } from './scenery.js';
-import { drawTurkey, drawFarmer, drawItem, drawPickup, drawCover, drawFloats, drawGateMark } from './draw.js';
+import { drawTurkey, drawFarmer, drawItem, drawPickup, drawCover, drawFloats, drawGateMark, drawDust } from './draw.js';
 import { drawHud, drawTitle, drawPause, drawEnd, clickButton } from './hud.js';
 import { applyShot } from './shots.js';
 
@@ -27,7 +27,17 @@ function saveBestDist(v) {
 // the farmer behind it with his cleaver, the oven glowing on the right
 // (drawn by drawTitleArt). This is only the title display — resetRun
 // puts the turkey back at the real start (lane 1) when a run begins.
+// The pose also resets the world to the farm sunset: quitting from the
+// kitchen or the forest used to leave the title on that stage's
+// background, with its oven, fences and corn still drawn under the
+// panel. (Do not call resetRun here: createGame runs before seedFixed
+// is set, and a run would re-roll the ?seed= course.)
 function setTitlePose(G) {
+  G.dist = 0; G.stage = 0; G.score = 0; G.lives = 4; G.runTime = 0;
+  G.nextGate = 600; G.gateClean = false; G.shake = 0; G.banner = null;
+  G.floats = []; G.dust = []; G.slowT = 0; G.dyingT = 0; G.caughtFlash = 0;
+  G.turkey = createTurkey(); G.farmer = createFarmer();
+  G.field.items = []; G.field.pickups = []; G.field.covers = [];
   G.turkey.lane = 2; G.turkey.x = 560; G.turkey.yOff = 0; G.turkey.vy = 0;
   G.turkey.onGround = true; G.turkey.hidden = false; G.turkey.runPhase = 1.2;
   G.farmer.wx = -180; G.farmer.mode = 'chase'; G.farmer.lane = 2; G.farmer.step = 0.4;
@@ -43,7 +53,7 @@ export function createGame(seed) {
     nextGate: 600, gateClean: false, hideExtends: 0, slowT: 0, dyingT: 0, caughtFlash: 0,
     turkey: createTurkey(), farmer: createFarmer(),
     field: createField(seed), leafRng,
-    leaves: [], floats: [], banner: null, ui: {},
+    leaves: [], floats: [], dust: [], banner: null, ui: {},
     sound: new Sound(), input: null,
     prevCorn: 0, prevFeathers: 0,
   };
@@ -60,7 +70,7 @@ export function resetRun(G) {
   // (?seed= is for deterministic tests and screenshots).
   if (!G.seedFixed) G.seed = 1 + Math.floor(Math.random() * 99999);
   G.dist = 0; G.score = 0; G.corn = 0; G.feathers = 0; G.lives = 4; G.bonus = 0;
-  G.stage = 0; G.runTime = 0; G.gap = 26; G.shake = 0; G.banner = null; G.floats = [];
+  G.stage = 0; G.runTime = 0; G.gap = 26; G.shake = 0; G.banner = null; G.floats = []; G.dust = [];
   G.lastHurt = null; G.newBest = false; G.nextGate = 600; G.gateClean = false; G.hideExtends = 0;
   G.slowT = 0; G.dyingT = 0; G.caughtFlash = 0;
   G.turkey = createTurkey();
@@ -81,7 +91,7 @@ function update(G, dt, input) {
       else if (b === 'mute') { /* toggled */ }
     }
     if (input.pressed('m')) { input.consume('m'); G.sound.muted = !G.sound.muted; }
-    if (input.pressed(' ')) { resetRun(G); G.mode = 'playing'; setBanner(G, 'HOLD → TO SPRINT'); sound.gobble(); }
+    if (input.pressed(' ')) { input.consume(' '); resetRun(G); G.mode = 'playing'; setBanner(G, 'HOLD → TO SPRINT'); sound.gobble(); }
     return;
   }
   if (G.mode === 'paused') {
@@ -100,6 +110,7 @@ function update(G, dt, input) {
   }
   if (G.mode === 'caught' || G.mode === 'escaped') {
     if (input.pressed('r')) { input.consume('r'); resetRun(G); G.mode = 'playing'; }
+    if (input.pressed(' ')) { input.consume(' '); resetRun(G); G.mode = 'playing'; }
     if (input.pressed('m')) { input.consume('m'); G.sound.muted = !G.sound.muted; }
     if (input.pressed('q')) { input.consume('q'); G.mode = 'title'; setTitlePose(G); }
     for (const c of input.takeClicks()) {
@@ -130,11 +141,13 @@ function update(G, dt, input) {
   if ((G.farmer.mode === 'guard' || G.farmer.mode === 'approach')
     && (G.turkey.lane !== prevLane || (G.turkey.dashT > 0 && prevDashT <= 0)
       || (G.turkey.hidden && !prevHidden))) G.gateClean = false;
-  // Gate events: 40 m before each gate the farmer runs to the door and
+  // Gate events: 60 m before each gate the farmer runs to the door and
   // stands guard for 3.0 s, visible the whole way in. The lane is fixed
   // when the guard starts, so switching lanes before the gate leaves
-  // it open — and slowing down to wait him out passes clean.
-  if (G.nextGate && G.dist >= G.nextGate - 40) {
+  // it open — and slowing down to wait him out passes clean: 60 m at
+  // the slowest pace takes 5.14 s, longer than the 4.375 s he needs
+  // to run in (1.375 s) and stand guard (3.0 s).
+  if (G.nextGate && G.dist >= G.nextGate - 60) {
     const gate = G.nextGate;
     G.nextGate = gate === 600 ? 1400 : null;
     G.gateClean = true;
@@ -174,6 +187,8 @@ function update(G, dt, input) {
   if (G.banner) G.banner.t -= dt;
   for (const f of G.floats) { f.life -= dt; f.y -= 34 * dt; }
   G.floats = G.floats.filter((f) => f.life > 0);
+  for (const d of G.dust) d.life -= dt;
+  G.dust = G.dust.filter((d) => d.life > 0);
   // End conditions. The last life does not cut straight to the end
   // panel: 0.5 s of slow motion first, so the catch reads — then the
   // panel. Lives are checked before the finish, so a turkey caught
@@ -216,6 +231,7 @@ function render(G, ctx) {
   if (G.gap >= 0) { drawFarmer(ctx, G); drawTurkey(ctx, G); }
   else { drawTurkey(ctx, G); drawFarmer(ctx, G); }
   drawFloats(ctx, G.floats);
+  drawDust(ctx, G.dust);
   ctx.restore();
   if (G.mode === 'title') { drawTitle(ctx, G); return; }
   // Caught / escaped show only the end panel — the HUD (score, hearts,

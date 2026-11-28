@@ -1,6 +1,6 @@
 // farmer.js — the hunter. Patrol, chase, search, guard, stunned.
 // Positions are world pixels; the turkey's world x is G.dist * PX_PER_M.
-import { PX_PER_M, STAGES } from './util.js';
+import { PX_PER_M, LANES } from './util.js';
 
 export function createFarmer() {
   return { wx: -360, mode: 'patrol', lane: 1, laneT: 0, lastSeen: 0, searchT: 0, stunT: 0, guardT: 0, step: 0, approachTarget: 0 };
@@ -66,7 +66,14 @@ export function updateFarmer(G, dt, sound) {
     // through him or switching lanes gets past; waiting him out (slow
     // down so the 3.0 s expires before reaching him) passes clean.
     f.guardT -= dt;
-    if (f.guardT <= 0) f.mode = 'exit';
+    if (f.guardT <= 0) {
+      f.mode = 'exit';
+      // The turkey waited the guard out: give it 1.5 s of grace while
+      // the farmer wheels away, or the chase resumes 2 m behind a
+      // slow-walking turkey and catches it before the gate — the clean
+      // pass would cost the life it is meant to save.
+      G.turkey.invuln = Math.max(G.turkey.invuln, 1.5);
+    }
   } else if (f.mode === 'exit') {
     // Wheels around and runs back behind the turkey at 35 m/s instead
     // of teleporting there — the chase resumes once he is 2 m behind.
@@ -95,6 +102,12 @@ export function onTurkeyHidden(G) {
 // lanes before the gate leaves it open.
 export function sendFarmerToGate(G, gateM) {
   const f = G.farmer;
+  // If he was on screen, he vanishes to run in from off-screen right:
+  // leave a 0.2 s dust puff where he stood, so the jump reads as a
+  // shortcut instead of a pop.
+  if (f.sx !== undefined && Math.abs(f.sx - 320) < 500) {
+    G.dust.push({ x: f.sx, y: LANES[f.lane] + 6, life: 0.2, max: 0.2 });
+  }
   f.mode = 'approach';
   f.lane = G.turkey.lane;
   f.approachTarget = gateM * PX_PER_M;

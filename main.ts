@@ -1,6 +1,6 @@
 // main.ts — entrypoint. Copies the game and screenshots into the output
 // directory and writes the dossier the make.fun checker reads.
-import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier } from './vendor/makefun-game.ts';
 
@@ -13,6 +13,11 @@ function copyTree(from, to) {
   cpSync(from, to, { recursive: true });
 }
 
+// Clear the output subdirs first: a stale screenshot from an earlier
+// run (a renamed or deleted shot) would otherwise survive the copy
+// and push the screenshot count over the cap of 4.
+rmSync(join(outDir, 'game'), { recursive: true, force: true });
+rmSync(join(outDir, 'screenshots'), { recursive: true, force: true });
 copyTree(join(root, 'game'), join(outDir, 'game'));
 copyTree(join(root, 'screenshots'), join(outDir, 'screenshots'));
 

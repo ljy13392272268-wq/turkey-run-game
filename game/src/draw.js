@@ -18,18 +18,11 @@ export function drawTurkey(ctx, G) {
   if (t.hidden) {
     // Crouched in cover: only the eyes peek out. In the kitchen the cover
     // is a cabinet door, so the eyes peek over its top edge instead; in
-    // the forest it is a fallen log.
-    if (G.stage === 2) {
-      ctx.fillStyle = '#6d4525';
-      ctx.fillRect(x - 46, LANES[t.lane] - 6, 92, 30);
-      ctx.fillStyle = '#f7e8c8';
-      ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 12, 7, 0, 7); ctx.fill();
-      ctx.fillStyle = '#222';
-      ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 12, 3.5, 0, 7); ctx.fill();
-      ctx.restore();
-      return;
-    }
-    if (G.stage === 3 || G.dist >= 2100) {
+    // the forest it is a fallen log. The forest is only the last 100 m,
+    // still stage 2 in the code, so the distance check has to come
+    // first — or the kitchen cabinet wins there and the turkey hides
+    // behind a cabinet in the woods.
+    if (G.dist >= 2100) {
       ctx.fillStyle = '#5a3a20';
       ctx.fillRect(x - 46, LANES[t.lane] - 2, 92, 26);
       ctx.fillStyle = '#8a5a30';
@@ -38,6 +31,16 @@ export function drawTurkey(ctx, G) {
       ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 8, 7, 0, 7); ctx.fill();
       ctx.fillStyle = '#222';
       ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 8, 3.5, 0, 7); ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if (G.stage === 2) {
+      ctx.fillStyle = '#6d4525';
+      ctx.fillRect(x - 46, LANES[t.lane] - 6, 92, 30);
+      ctx.fillStyle = '#f7e8c8';
+      ctx.beginPath(); ctx.arc(x + 12, LANES[t.lane] - 12, 7, 0, 7); ctx.fill();
+      ctx.fillStyle = '#222';
+      ctx.beginPath(); ctx.arc(x + 14, LANES[t.lane] - 12, 3.5, 0, 7); ctx.fill();
       ctx.restore();
       return;
     }
@@ -135,7 +138,9 @@ export function drawFarmer(ctx, G) {
     ctx.beginPath(); ctx.moveTo(x - 16, y - 34); ctx.lineTo(x - 30, y - 72); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 16, y - 34); ctx.lineTo(x + 30, y - 72); ctx.stroke();
     ctx.fillStyle = '#c0c8d0';
-    ctx.beginPath(); ctx.moveTo(x + 26, y - 96); ctx.lineTo(x + 48, y - 112); ctx.lineTo(x + 52, y - 100); ctx.lineTo(x + 32, y - 84); ctx.closePath(); ctx.fill();
+    // The blade meets the handle: its lowest point is y-76, the
+    // handle's top edge — an 8 px gap used to float it above the hand.
+    ctx.beginPath(); ctx.moveTo(x + 26, y - 88); ctx.lineTo(x + 48, y - 104); ctx.lineTo(x + 52, y - 92); ctx.lineTo(x + 32, y - 76); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 24, y - 76, 12, 7);
   } else {
     ctx.beginPath(); ctx.moveTo(x + 18, y - 34); ctx.lineTo(x + 40, y - 14); ctx.stroke();
@@ -372,4 +377,16 @@ export function drawFloats(ctx, floats) {
     ctx.fillText(f.text, f.x, f.y);
   }
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
+}
+
+// The dust puff the farmer leaves behind when he jumps to a gate
+// from on screen: three fading tan circles, gone in 0.2 s.
+export function drawDust(ctx, dust) {
+  for (const d of dust) {
+    const a = 0.5 * Math.max(0, d.life / d.max);
+    ctx.fillStyle = `rgba(214,180,130,${a})`;
+    ctx.beginPath(); ctx.arc(d.x - 14, d.y, 16, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x + 10, d.y - 6, 12, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x + 22, d.y + 2, 10, 0, 7); ctx.fill();
+  }
 }
